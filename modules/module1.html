@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a1218">
+  <title>Module 01 · BED cho mô lành và mô bướu không tính đến tái sinh</title>
+  <link rel="icon" href="../assets/mark.png" type="image/png">
+    <script>
+    const isLightMode = () => document.documentElement.dataset.theme === 'light';
+    function chartPalette() {
+      return isLightMode()
+        ? {
+            bg: '#ffffff',
+            grid: 'rgba(8, 21, 38, 0.17)',
+            axis: 'rgba(8, 21, 38, 0.68)',
+            tick: '#1a2f44',
+            title: '#081526',
+            label: '#0e243d',
+            amber: '#b84300',
+            amberSoft: 'rgba(184, 67, 0, 0.48)',
+            amberMid: 'rgba(184, 67, 0, 0.65)',
+            amberLine: 'rgba(184, 67, 0, 0.85)',
+            teal: '#00635d',
+            tealSoft: 'rgba(0, 99, 93, 0.48)',
+            tealArea: 'rgba(0, 99, 93, 0.13)',
+            warn: '#b41c18',
+            warnFill: 'rgba(180, 28, 24, 0.84)',
+            warnArea: 'rgba(180, 28, 24, 0.17)',
+            warnStroke: '#8f110e',
+            baseBar: '#536b82',
+            doneBar: '#4c657d',
+            dashRef: 'rgba(8, 21, 38, 0.50)',
+            dotRef: '#081526',
+            dotStroke: '#ffffff',
+            tagBg: '#ffffff',
+            onBarDark: '#ffffff',
+            onBarLight: '#ffffff',
+            totalText: '#081526',
+            subText: '#24394e',
+            dLine: '#3d566e'
+          }
+        : {
+            bg: chartPalette().dotStroke,
+            grid: chartPalette().grid,
+            axis: chartPalette().axis,
+            tick: chartPalette().tick,
+            title: chartPalette().title,
+            label: chartPalette().label,
+            amber: chartPalette().amber,
+            amberSoft: chartPalette().amberSoft,
+            amberMid: chartPalette().amberMid,
+            amberLine: chartPalette().amberLine,
+            teal: chartPalette().teal,
+            tealSoft: chartPalette().tealSoft,
+            tealArea: chartPalette().tealArea,
+            warn: chartPalette().warn,
+            warnFill: chartPalette().warnFill,
+            warnArea: chartPalette().warnArea,
+            warnStroke: chartPalette().warnStroke,
+            baseBar: chartPalette().baseBar,
+            doneBar: chartPalette().doneBar,
+            dashRef: 'rgba(244, 243, 235, 0.38)',
+            dotRef: chartPalette().totalText,
+            dotStroke: chartPalette().dotStroke,
+            tagBg: chartPalette().tagBg,
+            onBarDark: chartPalette().onBarDark,
+            onBarLight: chartPalette().dotStroke,
+            totalText: chartPalette().totalText,
+            subText: chartPalette().subText,
+            dLine: chartPalette().dLine
+          };
+    }
+
+    function syncLegendColors() {
+      const p = chartPalette();
+      const map = {
+        chartPalette().amber: p.amber,
+        chartPalette().teal: p.teal,
+        chartPalette().warn: p.warn,
+        chartPalette().baseBar: p.baseBar,
+        chartPalette().doneBar: p.doneBar,
+        chartPalette().totalText: p.dotRef,
+        chartPalette().dLine: p.dLine
+      };
+      document.querySelectorAll('.chart-legend i').forEach(el => {
+        if (!el.dataset.origColor) {
+          el.dataset.origColor = (el.style.background || el.style.backgroundColor || '').trim().toLowerCase();
+        }
+        const orig = el.dataset.origColor;
+        if (map[orig]) el.style.background = map[orig];
+      });
+    }
+
+
+    (function () {
+      try {
+        var saved = localStorage.getItem('bed-xatri-theme');
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.dataset.theme = saved;
+        }
+      } catch (e) {}
+    })();
+
+    const modThemeBtn = document.getElementById('mod-theme-toggle');
+    const modThemeIcon = document.getElementById('mod-theme-icon');
+    const modThemeLbl = document.getElementById('mod-theme-label');
+
+    function syncModTheme(mode, persist = true) {
+      const isLight = mode === 'light';
+      document.documentElement.dataset.theme = isLight ? 'light' : 'dark';
+      modThemeBtn?.setAttribute('aria-pressed', String(isLight));
+      if (modThemeIcon) modThemeIcon.textContent = isLight ? '☾' : '☀';
+      if (modThemeLbl) modThemeLbl.textContent = isLight ? 'Chế độ tối' : 'Chế độ sáng';
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isLight ? '#f4f6f9' : '#0a1218');
+      if (persist) {
+        try { localStorage.setItem('bed-xatri-theme', isLight ? 'light' : 'dark'); } catch (e) {}
+      }
+      syncLegendColors();
+      calc();
+    }
+
+    modThemeBtn?.addEventListener('click', () => syncModTheme(isLightMode() ? 'dark' : 'light'));
+    document.addEventListener('keydown', e => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if ((e.key === 't' || e.key === 'T') && !e.target.closest('input, textarea, select')) {
+        e.preventDefault();
+        syncModTheme(isLightMode() ? 'dark' : 'light');
+      }
+    });
+    window.addEventListener('storage', e => {
+      if (e.key === 'bed-xatri-theme' && (e.newValue === 'light' || e.newValue === 'dark')) {
+        syncModTheme(e.newValue, false);
+      }
+    });
+    syncModTheme(isLightMode() ? 'light' : 'dark', false);
+  </script>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body class="mod-page mod-bg-1">
+  <!-- Hình nền chuyên đề riêng cho Module 01 (../assets/bg-module1.webp) -->
+  <div class="mod-bg-layer" aria-hidden="true"></div>
+
+  <header class="mod-topbar">
+    <div class="shell mod-topbar-inner">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <a class="mod-back" href="../index.html" target="_self">← Quay lại trang chủ</a>
+        <div class="hud-logos" aria-hidden="true">
+          <span class="logo-chip"><img src="../assets/logo-khtn.png" alt=""></span>
+          <span class="logo-chip"><img src="../assets/logo-bomon.png" alt=""></span>
+        </div>
+      </div>
+
+      <nav class="mod-switcher" aria-label="Chuyển nhanh giữa 4 modules">
+          <a href="module1.html" target="_self" aria-current="page">1. BED không tái sinh</a>
+          <a href="module2.html" target="_self">2. BED có tái sinh</a>
+          <a href="module3.html" target="_self">3. Chuyển đổi phác đồ</a>
+          <a href="module4.html" target="_self">4. Sửa sai phân liều</a>
+      </nav>
+      <button type="button" class="mod-theme-btn" id="mod-theme-toggle" aria-pressed="false" title="Chuyển chế độ Sáng / Tối (Phím T)">
+        <span id="mod-theme-icon" aria-hidden="true">☀</span>
+        <span id="mod-theme-label">Sáng</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="mod-main">
+    <div class="shell">
+      <div class="mod-header">
+        <p class="eyebrow"><span></span> Module 01 <i></i> Mô hình Tuyến tính – Bậc hai (LQ)</p>
+        <h1>BED cho mô lành và mô bướu không tính đến tái sinh</h1>
+        <p class="mod-lead">Tính toán và so sánh liều hiệu dụng sinh học (BED) giữa mô bướu và mô lành đáp ứng muộn khi thay đổi số phân liều và kích thước phân liều.</p>
+      </div>
+
+      <div class="mod-grid">
+        <section class="mod-card">
+          <h2>Thông số đầu vào</h2>
+          <div class="tps-presets">
+            <button type="button" class="tps-chip active" data-preset="30,2.0,10,3">Quy ước (30×2,0 Gy)</button>
+            <button type="button" class="tps-chip" data-preset="20,3.0,10,3">Giảm PL (20×3,0 Gy)</button>
+            <button type="button" class="tps-chip" data-preset="50,1.2,10,3">Siêu PL (50×1,2 Gy)</button>
+          </div>
+          <div class="mod-field-grid">
+            <div class="mod-field">
+              <label for="n">Số phân liều (n)</label>
+              <input id="n" type="number" min="1" max="120" step="1" value="30">
+              <small>Tổng số lần chiếu</small>
+            </div>
+            <div class="mod-field">
+              <label for="d">Liều mỗi phân liều d (Gy)</label>
+              <input id="d" type="number" min="0.2" max="25" step="0.1" value="2.0">
+              <small>Liều vật lý mỗi buổi</small>
+            </div>
+            <div class="mod-field">
+              <label for="ab-t">α/β mô bướu (Gy)</label>
+              <input id="ab-t" type="number" min="0.5" max="30" step="0.5" value="10">
+              <small>Thường 10 Gy (tuyến tiền liệt ≈ 1,5–3 Gy)</small>
+            </div>
+            <div class="mod-field">
+              <label for="ab-n">α/β mô lành muộn (Gy)</label>
+              <input id="ab-n" type="number" min="0.5" max="15" step="0.5" value="3">
+              <small>Thường 3 Gy (tủy sống ≈ 2 Gy)</small>
+            </div>
+          </div>
+          <div class="equation">
+            <span>BED = <em>n · d</em> · [1 + <em>d</em> / (α/β)]</span>
+            <small>Áp dụng mô hình Tuyến tính – Bậc hai (LQ) với giả định hồi phục hoàn toàn giữa các phân liều và chưa xét tái sinh.</small>
+          </div>
+        </section>
+
+        <section class="mod-card">
+          <h2>Kết quả tính toán BED</h2>
+          <div class="tps-readout">
+            <div class="tps-stat">
+              <small>Tổng liều vật lý D</small>
+              <strong id="out-D">60,00 Gy</strong>
+            </div>
+            <div class="tps-stat accent">
+              <small>BED Mô bướu</small>
+              <strong id="out-bed-t">72,00 Gy</strong>
+            </div>
+            <div class="tps-stat teal">
+              <small>BED Mô lành</small>
+              <strong id="out-bed-n">100,00 Gy</strong>
+            </div>
+          </div>
+          <table class="mod-table">
+            <thead>
+              <tr><th>Chỉ tiêu</th><th>Mô bướu</th><th>Mô lành</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Hệ số hiệu quả tương đối (RE)</td><td><strong id="out-re-t">1,200</strong></td><td><strong id="out-re-n">1,667</strong></td></tr>
+              <tr><td>EQD2 quy chuẩn (2 Gy/buổi)</td><td><strong id="out-eqd-t">60,00 Gy</strong></td><td><strong id="out-eqd-n">60,00 Gy</strong></td></tr>
+              <tr><td>Chênh lệch BED so với 2 Gy cùng D</td><td><strong id="out-diff-t">0,0%</strong></td><td><strong id="out-diff-n">0,0%</strong></td></tr>
+            </tbody>
+          </table>
+          <p class="tps-note" id="out-summary">Ở mức 2,0 Gy/buổi, phác đồ trùng với chuẩn quy ước 2 Gy/phân liều.</p>
+        </section>
+      </div>
+
+      <section class="mod-charts-section" aria-label="Biểu đồ trực quan hóa công thức Module 01">
+        <div class="mod-charts-heading">
+          <p class="eyebrow"><span></span> Biểu đồ trực quan <i></i> Mô tả hoàn chỉnh công thức</p>
+          <span class="mod-charts-hint">Tự động cập nhật tức thì khi thay đổi thông số</span>
+        </div>
+        <div class="mod-charts-grid">
+          <article class="chart-card">
+            <div class="chart-head">
+              <div>
+                <h3>Biểu đồ 1: Biến thiên BED theo liều mỗi phân liều d</h3>
+                <small>Cố định tổng liều D = n·d · Hệ số góc = D / (α/β)</small>
+              </div>
+              <div class="chart-legend">
+                <span><i style="background:#f6ad63"></i>Mô bướu</span>
+                <span><i style="background:#83dad0"></i>Mô lành</span>
+              </div>
+            </div>
+            <div class="chart-canvas-wrap"><canvas id="chart-m1-1"></canvas></div>
+            <p class="chart-caption" id="cap-m1-1">Đường mô lành có α/β nhỏ nên dốc hơn rõ rệt: giảm d (siêu phân liều) hạ BED mô lành nhanh hơn mô bướu.</p>
+          </article>
+
+          <article class="chart-card">
+            <div class="chart-head">
+              <div>
+                <h3>Biểu đồ 2: Phân tách thành phần tuyến tính &amp; bậc hai trong BED</h3>
+                <small>BED = D (vật lý) + D · [d / (α/β)] (hiệu ứng phân liều)</small>
+              </div>
+              <div class="chart-legend">
+                <span><i style="background:#3c5d6e"></i>Liều vật lý D</span>
+                <span><i style="background:#f6ad63"></i>Bậc hai (Bướu)</span>
+                <span><i style="background:#83dad0"></i>Bậc hai (Mô lành)</span>
+              </div>
+            </div>
+            <div class="chart-canvas-wrap"><canvas id="chart-m1-2"></canvas></div>
+            <p class="chart-caption" id="cap-m1-2">So sánh cấu trúc công thức giữa phác đồ đang chọn và phác đồ quy ước 2 Gy/buổi ở cùng tổng liều vật lý D.</p>
+          </article>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="mod-footer">
+    <div class="shell mod-footer-inner">
+      <span>GVHD: TS. Nguyễn Thị Cẩm Thu · Sinh học bức xạ · Khoa Vật lý – Vật lý kỹ thuật, Trường ĐH KHTN – ĐHQG HCM</span>
+      <div style="display:flex;gap:18px;">
+        <a href="../index.html">← Về trang chủ</a>
+        <a href="module2.html">Module 02 →</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+
+    function setupCanvas(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(280, Math.round(rect.width));
+      const h = Math.max(220, Math.round(rect.height));
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      return { ctx, w, h };
+    }
+
+    function drawAxes(ctx, pad, w, h, xTicks, yTicks, xLabel, yLabel) {
+      const pw = w - pad.l - pad.r;
+      const ph = h - pad.t - pad.b;
+
+      ctx.strokeStyle = 'rgba(166, 191, 204, 0.14)';
+      ctx.lineWidth = 1;
+      yTicks.forEach(tk => {
+        ctx.beginPath();
+        ctx.moveTo(pad.l, tk.py);
+        ctx.lineTo(w - pad.r, tk.py);
+        ctx.stroke();
+      });
+      xTicks.forEach(tk => {
+        ctx.beginPath();
+        ctx.moveTo(tk.px, pad.t);
+        ctx.lineTo(tk.px, h - pad.b);
+        ctx.stroke();
+      });
+
+      ctx.strokeStyle = 'rgba(166, 191, 204, 0.42)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(pad.l, pad.t);
+      ctx.lineTo(pad.l, h - pad.b);
+      ctx.lineTo(w - pad.r, h - pad.b);
+      ctx.stroke();
+
+      ctx.fillStyle = '#a9bec5';
+      ctx.font = (isLightMode() ? '700 ' : '') + '11px SFMono-Regular, Consolas, monospace';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      yTicks.forEach(tk => ctx.fillText(tk.label, pad.l - 8, tk.py));
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      xTicks.forEach(tk => ctx.fillText(tk.label, tk.px, h - pad.b + 7));
+
+      ctx.fillStyle = '#d3e4e9';
+      ctx.font = '600 11px Manrope, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(xLabel, pad.l + pw / 2, h - 4);
+
+      ctx.save();
+      ctx.translate(14, pad.t + ph / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText(yLabel, 0, 0);
+      ctx.restore();
+    }
+
+    function drawTag(ctx, x, y, text, color, align = 'left') {
+      ctx.font = '700 11px SFMono-Regular, Consolas, monospace';
+      const tw = ctx.measureText(text).width;
+      const bw = tw + 12, bh = 20;
+      const cw = ctx.canvas.clientWidth || 400;
+      const ch = ctx.canvas.clientHeight || 280;
+      let bx = align === 'right' ? x - bw - 8 : align === 'center' ? x - bw / 2 : x + 8;
+      bx = Math.max(6, Math.min(cw - bw - 6, bx));
+      const by = Math.max(6, Math.min(ch - bh - 6, y - bh / 2));
+      ctx.fillStyle = 'rgba(7, 17, 25, 0.90)';
+      ctx.strokeStyle = color;
+      ctx.lineWidth = isLightMode() ? 1.6 : 1;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, 4);
+      else ctx.rect(bx, by, bw, bh);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, bx + bw / 2, by + bh / 2 + 0.5);
+    }
+
+    function drawDot(ctx, x, y, color) {
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.globalAlpha = 0.25;
+      ctx.beginPath();
+      ctx.arc(x, y, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.beginPath();
+      ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#071119';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function niceMax(val) {
+      if (val <= 0) return 10;
+      const mag = Math.pow(10, Math.floor(Math.log10(val)));
+      const norm = val / mag;
+      const step = norm <= 1.2 ? 1.2 : norm <= 1.5 ? 1.5 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 3 ? 3 : norm <= 4 ? 4 : norm <= 5 ? 5 : norm <= 6 ? 6 : norm <= 8 ? 8 : 10;
+      return step * mag;
+    }
+
+    const fmt = (v, k = 2) => Number(v).toFixed(k).replace('.', ',');
+    const elN = document.getElementById('n');
+    const elD = document.getElementById('d');
+    const elAbT = document.getElementById('ab-t');
+    const elAbN = document.getElementById('ab-n');
+    const presets = document.querySelectorAll('[data-preset]');
+    const c1 = document.getElementById('chart-m1-1');
+    const c2 = document.getElementById('chart-m1-2');
+
+    function drawChart1(D, d, abT, abN, bedT, bedN) {
+      const { ctx, w, h } = setupCanvas(c1);
+      const pad = { l: 56, r: 22, t: 22, b: 44 };
+      const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+      const dMax = Math.max(6, Math.ceil(d + 1.5));
+      const yMax = niceMax(Math.max(D * (1 + dMax / abT), D * (1 + dMax / abN)) * 1.08);
+      const xOf = x => pad.l + (x / dMax) * pw;
+      const yOf = y => h - pad.b - (y / yMax) * ph;
+
+      const xTicks = [];
+      const xStep = dMax <= 8 ? 1 : dMax <= 16 ? 2 : 5;
+      for (let x = 0; x <= dMax + 0.001; x += xStep) xTicks.push({ px: xOf(x), label: fmt(x, 0) });
+      const yTicks = [];
+      for (let i = 0; i <= 4; i++) {
+        const y = (yMax / 4) * i;
+        yTicks.push({ py: yOf(y), label: fmt(y, 0) });
+      }
+      drawAxes(ctx, pad, w, h, xTicks, yTicks, 'Liều mỗi phân liều d (Gy/buổi)', 'BED (Gy)');
+
+      if (2 <= dMax) {
+        ctx.save();
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = 'rgba(244, 243, 235, 0.32)';
+        ctx.beginPath();
+        ctx.moveTo(xOf(2), pad.t);
+        ctx.lineTo(xOf(2), h - pad.b);
+        ctx.stroke();
+        ctx.fillStyle = '#c5d6dc';
+        ctx.font = '10px SFMono-Regular, Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('2 Gy', xOf(2), pad.t + 10);
+        ctx.restore();
+      }
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(xOf(0), yOf(D));
+      ctx.lineTo(xOf(dMax), yOf(D * (1 + dMax / abN)));
+      ctx.lineTo(xOf(dMax), yOf(D * (1 + dMax / abT)));
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(131, 218, 208, 0.09)';
+      ctx.fill();
+      ctx.restore();
+
+      ctx.strokeStyle = '#83dad0';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(xOf(0), yOf(D));
+      ctx.lineTo(xOf(dMax), yOf(D * (1 + dMax / abN)));
+      ctx.stroke();
+
+      ctx.strokeStyle = '#f6ad63';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(xOf(0), yOf(D));
+      ctx.lineTo(xOf(dMax), yOf(D * (1 + dMax / abT)));
+      ctx.stroke();
+
+      ctx.save();
+      ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = 'rgba(246, 173, 99, 0.5)';
+      ctx.beginPath();
+      ctx.moveTo(xOf(d), pad.t);
+      ctx.lineTo(xOf(d), h - pad.b);
+      ctx.stroke();
+      ctx.restore();
+
+      const align = d > dMax * 0.62 ? 'right' : 'left';
+      drawDot(ctx, xOf(d), yOf(bedN), '#83dad0');
+      drawDot(ctx, xOf(d), yOf(bedT), '#f6ad63');
+      drawTag(ctx, xOf(d), yOf(bedN) - 10, `Mô lành: ${fmt(bedN, 1)} Gy`, '#83dad0', align);
+      drawTag(ctx, xOf(d), yOf(bedT) + 12, `Bướu: ${fmt(bedT, 1)} Gy`, '#f6ad63', align);
+    }
+
+    function drawChart2(D, d, abT, abN, bedT, bedN, refT, refN) {
+      const { ctx, w, h } = setupCanvas(c2);
+      const pad = { l: 56, r: 18, t: 28, b: 50 };
+      const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+      const yMax = niceMax(Math.max(bedT, bedN, refT, refN) * 1.18);
+      const yOf = y => h - pad.b - (y / yMax) * ph;
+
+      const items = [
+        { lbl: `Bướu\n(${fmt(d,1)} Gy)`, base: D, quad: bedT - D, total: bedT, color: '#f6ad63' },
+        { lbl: 'Bướu\n(2,0 Gy)', base: D, quad: refT - D, total: refT, color: 'rgba(246, 173, 99, 0.48)' },
+        { lbl: `Mô lành\n(${fmt(d,1)} Gy)`, base: D, quad: bedN - D, total: bedN, color: '#83dad0' },
+        { lbl: 'Mô lành\n(2,0 Gy)', base: D, quad: refN - D, total: refN, color: 'rgba(131, 218, 208, 0.48)' }
+      ];
+
+      const yTicks = [];
+      for (let i = 0; i <= 4; i++) {
+        const y = (yMax / 4) * i;
+        yTicks.push({ py: yOf(y), label: fmt(y, 0) });
+      }
+      drawAxes(ctx, pad, w, h, [], yTicks, 'So sánh phác đồ đang chọn vs Chuẩn 2 Gy (cùng D)', 'BED (Gy)');
+
+      const slot = pw / items.length;
+      const bw = Math.min(62, slot * 0.56);
+      const y0 = h - pad.b;
+      items.forEach((it, idx) => {
+        const cx = pad.l + slot * (idx + 0.5);
+        const x = cx - bw / 2;
+        const yBase = yOf(it.base);
+        const yTot = yOf(it.total);
+
+        ctx.fillStyle = '#3c5d6e';
+        ctx.fillRect(x, yBase, bw, y0 - yBase);
+        ctx.fillStyle = it.color;
+        ctx.fillRect(x, yTot, bw, yBase - yTot);
+
+        ctx.strokeStyle = '#071119';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(x, yBase);
+        ctx.lineTo(x + bw, yBase);
+        ctx.stroke();
+
+        ctx.fillStyle = '#f4f3eb';
+        ctx.font = '700 11px SFMono-Regular, Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(fmt(it.total, 1), cx, yTot - 4);
+
+        if (yBase - yTot > 18) {
+          ctx.fillStyle = '#0a1218';
+          ctx.font = '700 10px SFMono-Regular, Consolas, monospace';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('+' + fmt(it.quad, 1), cx, (yTot + yBase) / 2);
+        }
+
+        ctx.fillStyle = '#c5d6dc';
+        ctx.font = '600 10.5px Manrope, system-ui, sans-serif';
+        ctx.textBaseline = 'top';
+        it.lbl.split('\n').forEach((line, li) => ctx.fillText(line, cx, y0 + 6 + li * 13));
+      });
+    }
+
+    function calc() {
+      const n = Math.max(1, Number(elN.value) || 0);
+      const d = Math.max(0.1, Number(elD.value) || 0);
+      const abT = Math.max(0.5, Number(elAbT.value) || 10);
+      const abN = Math.max(0.5, Number(elAbN.value) || 3);
+      const D = n * d;
+      const reT = 1 + d / abT, reN = 1 + d / abN;
+      const bedT = D * reT, bedN = D * reN;
+      const eqdT = bedT / (1 + 2 / abT), eqdN = bedN / (1 + 2 / abN);
+      const refT = D * (1 + 2 / abT), refN = D * (1 + 2 / abN);
+      const diffT = ((bedT - refT) / refT) * 100;
+      const diffN = ((bedN - refN) / refN) * 100;
+      const sgn = x => x > 0.05 ? '+' : x < -0.05 ? '−' : '';
+
+      document.getElementById('out-D').textContent = `${fmt(D)} Gy`;
+      document.getElementById('out-bed-t').innerHTML = `${fmt(bedT)} Gy<sub>${fmt(abT,0)}</sub>`;
+      document.getElementById('out-bed-n').innerHTML = `${fmt(bedN)} Gy<sub>${fmt(abN,0)}</sub>`;
+      document.getElementById('out-re-t').textContent = fmt(reT, 3);
+      document.getElementById('out-re-n').textContent = fmt(reN, 3);
+      document.getElementById('out-eqd-t').textContent = `${fmt(eqdT)} Gy`;
+      document.getElementById('out-eqd-n').textContent = `${fmt(eqdN)} Gy`;
+      document.getElementById('out-diff-t').textContent = `${sgn(diffT)}${fmt(Math.abs(diffT), 1)}%`;
+      document.getElementById('out-diff-n').textContent = `${sgn(diffN)}${fmt(Math.abs(diffN), 1)}%`;
+      document.getElementById('out-summary').textContent =
+        d < 2
+          ? `Chia nhỏ còn ${fmt(d,1)} Gy/buổi giúp giảm mạnh BED mô lành (${sgn(diffN)}${fmt(Math.abs(diffN),1)}%) nhiều hơn mô bướu (${sgn(diffT)}${fmt(Math.abs(diffT),1)}%).`
+          : d > 2
+            ? `Tăng liều lên ${fmt(d,1)} Gy/buổi làm BED mô lành tăng nhanh hơn (${sgn(diffN)}${fmt(Math.abs(diffN),1)}%) so với mô bướu (${sgn(diffT)}${fmt(Math.abs(diffT),1)}%) khi α/β mô lành nhỏ hơn.`
+            : 'Phác đồ đang ở mức quy ước 2,0 Gy/phân liều nên EQD2 trùng với tổng liều vật lý D.';
+
+      drawChart1(D, d, abT, abN, bedT, bedN);
+      drawChart2(D, d, abT, abN, bedT, bedN, refT, refN);
+    }
+    [elN, elD, elAbT, elAbN].forEach(el => el.addEventListener('input', calc));
+    presets.forEach(btn => btn.addEventListener('click', () => {
+      const [n, d, at, an] = btn.dataset.preset.split(',');
+      elN.value = n; elD.value = d; elAbT.value = at; elAbN.value = an;
+      presets.forEach(b => b.classList.toggle('active', b === btn));
+      calc();
+    }));
+    new ResizeObserver(calc).observe(document.querySelector('.mod-charts-grid'));
+    calc();
+  </script>
+</body>
+</html>

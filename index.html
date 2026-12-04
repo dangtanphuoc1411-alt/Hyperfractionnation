@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a1218">
+  <meta name="description" content="Hệ thống mô phỏng 3D và tính toán liều hiệu dụng sinh học (BED / EQD2) gồm 4 modules chuẩn cho môn Sinh học Bức xạ, Khoa Vật lý – Vật lý kỹ thuật, Trường ĐH KHTN – ĐHQG HCM.">
+  <meta name="seminar-registration-url" content="">
+  <title>Liều sinh học trong xạ trị (BED / EQD2) · Sinh học Bức xạ</title>
+  <link rel="icon" href="./assets/mark.png" type="image/png">
+  <link rel="preload" href="./assets/linac.webp" as="image">
+    <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('bed-xatri-theme');
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.dataset.theme = saved;
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <a class="skip" href="#noi-dung">Đến nội dung</a>
+
+  <!-- Vùng cảm ứng vô hình ở mép trên: rê chuột vào mép trên để tự hiện thanh điều hướng -->
+  <div class="nav-hotzone" id="nav-hotzone" aria-hidden="true"></div>
+
+  <!-- Nút kéo nhỏ gọn hiển thị khi thanh điều hướng đang ẩn -->
+  <button type="button" class="nav-handle" id="nav-handle" aria-controls="collapsible-bar" aria-expanded="false" title="Mở thanh điều hướng 4 modules (Phím M hoặc rê chuột lên mép trên)">
+    <span class="handle-dot" aria-hidden="true"></span>
+    <span id="handle-station">TRẠM 00</span>
+    <span class="handle-sep" aria-hidden="true">·</span>
+    <span>4 Modules</span>
+    <span class="handle-key">M</span>
+  </button>
+
+  <!-- Thanh điều hướng ẩn/hiện mỏng gọn (Collapsible Slim Console Bar) -->
+  <header class="top hud-bar is-hidden" id="collapsible-bar" aria-label="Thanh điều hướng chính">
+    <div class="shell top-inner">
+      <<a class="hud-brand" href="#dau-trang" aria-label="Về trang bìa">
+        <!-- 1 logo nguyên tử gọn ngay trước tên thương hiệu -->
+        <span class="brand-mark hud-brand-mark" aria-hidden="true"><i></i></span>
+        <div class="hud-brand-text">
+        <b data-edit-text="brand-name">BED · Hyperfractionation</b>
+        </div>
+      </a>
+
+      <nav class="hud-nav" aria-label="Điều hướng 4 modules">
+        <a class="hud-link" href="#dau-trang" data-slide-index="0" aria-current="location">Trang bìa</a>
+        <!-- 4 link chuyển thẳng sang 4 trang module riêng (đổi target="_self" thành "_blank" nếu muốn mở tab mới, hoặc thay bằng link https://...) -->
+        <div class="hud-mod-group" role="group" aria-label="4 Modules bắt buộc">
+          <a class="hud-mod" href="modules/module1.html" target="_self" data-slide-index="2" title="Mở Module 1: BED cho mô lành và mô bướu không tính đến tái sinh">1. BED không tái sinh</a>
+          <a class="hud-mod" href="modules/module2.html" target="_self" data-slide-index="3" title="Mở Module 2: BED cho mô lành và mô bướu tính đến tái sinh">2. BED có tái sinh</a>
+          <a class="hud-mod" href="modules/module3.html" target="_self" data-slide-index="4" title="Mở Module 3: Chuyển đổi phác đồ điều trị">3. Chuyển đổi phác đồ</a>
+          <a class="hud-mod" href="modules/module4.html" target="_self" data-slide-index="5" title="Mở Module 4: Sửa sai phân liều">4. Sửa sai phân liều</a>
+        </div>
+        <a class="hud-link" href="#tai-lieu" data-slide-index="6">Tài liệu</a>
+      </nav>
+
+      <!-- Gom toàn bộ nút điều khiển phụ vào 1 menu gọn -->
+      <div class="hud-tools" role="toolbar" aria-label="Công cụ trình chiếu">
+        <div class="tools-menu-wrap">
+          <button type="button" class="hud-btn tools-trigger" id="tools-menu-btn" aria-haspopup="true" aria-expanded="false" aria-controls="tools-popover" title="Mở các nút điều khiển trình chiếu phụ">
+            <span>Tiện ích</span>
+            <span class="tools-caret" aria-hidden="true">▾</span>
+          </button>
+          <div class="tools-popover" id="tools-popover" role="menu" hidden>
+            <button type="button" class="tools-item" id="toggle-theme" role="menuitemcheckbox" aria-pressed="false">
+              <span id="theme-label">Chế độ sáng (Seminar)</span>
+              <span class="hud-key">T</span>
+            </button>
+            <button type="button" class="tools-item" id="toggle-pin" role="menuitemcheckbox" aria-pressed="false">
+              <span id="pin-label">Ghim thanh điều hướng</span>
+              <span class="hud-key">M</span>
+            </button>
+            <button type="button" class="tools-item" id="toggle-clean" role="menuitemcheckbox" aria-pressed="false">
+              <span id="clean-label">Ẩn chữ xem 3D</span>
+              <span class="hud-key">H</span>
+            </button>
+            <button type="button" class="tools-item" id="toggle-fullscreen" role="menuitemcheckbox" aria-pressed="false">
+              <span id="fs-label">Toàn màn hình</span>
+              <span class="hud-key">F</span>
+            </button>
+            <button type="button" class="tools-item" id="motion" role="menuitemcheckbox" aria-pressed="false">
+              <span id="motion-label">Giảm chuyển động</span>
+              <span class="hud-key">CĐ</span>
+            </button>
+            <button type="button" class="tools-item" id="edit-copy" role="menuitem" hidden>
+              <span>Chỉnh sửa chữ</span>
+            </button>
+          </div>
+        </div>
+        <button type="button" class="hud-btn hud-close" id="nav-close" aria-label="Ẩn thanh điều hướng (Phím M hoặc Esc)" title="Ẩn thanh (Esc)">✕</button>
+      </div>
+    </div>
+    <!-- Thanh tiến độ hành trình 3D mảnh ở viền dưới thanh điều hướng -->
+    <div class="hud-progress-track" aria-hidden="true"><i id="hud-progress-fill"></i></div>
+  </header>
+
+  <!-- Thanh điều khiển Slide/Clicker tự mờ gọn góc dưới phải -->
+  <div class="deck-dock" role="region" aria-label="Điều khiển trình chiếu">
+    <button type="button" class="deck-btn" id="deck-prev" aria-label="Phần trước (Mũi tên trái)">←</button>
+    <span class="deck-counter" id="deck-counter">01 / 07</span>
+    <button type="button" class="deck-btn" id="deck-next" aria-label="Phần tiếp theo (Mũi tên phải)">→</button>
+    <span class="deck-hint"><b>M</b> hiện thanh · <b>1–4</b> module · <b>H</b> 3D · <b>T</b> sáng/tối</span>
+  </div>
+
+  <!-- Nút hiện lại chữ khi đang ở chế độ 3D Clean View -->
+  <button type="button" class="clean-restore" id="clean-restore" hidden>Hiện lại nội dung (H)</button>
+
+  <div class="editor-toolbar" id="editor-toolbar" hidden>
+    <p id="editor-message" role="status">Chọn chữ có viền để sửa.</p>
+    <div class="editor-actions">
+      <button type="button" id="edit-cancel">Hủy</button>
+      <button type="button" id="edit-save" disabled>Lưu thay đổi</button>
+    </div>
+  </div>
+  <p id="editor-status" role="status"></p>
+  <dialog id="editor-dialog" aria-labelledby="editor-title">
+    <form method="dialog">
+      <h2 id="editor-title">Chỉnh đoạn chữ</h2>
+      <label class="status-announcement" for="editor-text">Nội dung hiển thị</label>
+      <textarea id="editor-text" rows="5" maxlength="1000" required></textarea>
+      <div class="editor-actions">
+        <button type="button" id="editor-dismiss">Hủy</button>
+        <button type="submit">Áp dụng</button>
+      </div>
+    </form>
+  </dialog>
+
+  <main id="noi-dung">
+    <!-- SLIDE 00: TRANG BÌA CONSOLE HUD — MÀN HÌNH RỘNG 100%, THOÁNG MÁY LINAC -->
+    <section id="dau-trang" class="hero hud-hero deck-slide" data-slide-index="0" data-station-code="TRANG BÌA" aria-labelledby="hero-title">
+      <div class="hero-visual" aria-hidden="true">
+        <img class="hero-image" src="./assets/linac.webp" alt="" fetchpriority="high">
+      </div>
+      <div class="hero-shade hud-hero-shade" aria-hidden="true"></div>
+      <div class="hud-reticle" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+      <div class="shell hero-layout hud-hero-layout">
+        <!-- Góc trên trái: Logo Trường & Bộ môn + Tiêu đề chuyên đề -->
+        <div class="hud-hero-top">
+          <div class="hud-topic-tag">
+            <div class="hero-unit-row" aria-label="Đơn vị đào tạo">
+              <span class="hero-logo-box"><img src="./assets/logo-khtn.png" alt="Logo Trường ĐH KHTN - ĐHQG HCM"></span>
+              <span class="hero-logo-box"><img src="./assets/logo-bomon.png" alt="Logo Bộ môn VLHN - KTHN - VLYK"></span>
+              <div class="hero-unit-text">
+                <strong data-edit-text="institution-faculty">Khoa Vật lý – Vật lý kỹ thuật</strong>
+                <span data-edit-text="institution-school">Trường ĐH KHTN – ĐHQG HCM</span>
+              </div>
+            </div>
+
+            <p class="eyebrow"><span></span> Sinh học Bức xạ <i></i> Mô hình Tuyến tính – Bậc hai (LQ)</p>
+            <h1 id="hero-title" class="hud-title" data-edit-text="hero-title" data-edit-accent>Liều sinh học trong xạ trị<span>.</span></h1>
+            <p class="hud-subtitle" data-edit-text="hero-intro">Nền tảng mô phỏng 3D và tính toán trực quan cho 4 bài toán phân liều cốt lõi: BED mô lành &amp; mô bướu (không/có tái sinh), chuyển đổi phác đồ và sửa sai phân liều.</p>
+          </div>
+
+          <div class="hud-beam-spec" aria-label="Thông số mô phỏng">
+            <span>MÔ HÌNH LQ · BED / EQD2</span>
+            <small>Quy ước · Giảm PL · Siêu PL · Tăng tốc</small>
+            <small>Rê chuột lên mép trên hoặc bấm <b>M</b> để mở thanh</small>
+          </div>
+        </div>
+
+        <!-- Dải thông số 3 cột ngang sát cạnh dưới (GVHD – Môn học – Nhóm thực hiện) -->
+        <div class="hud-meta-strip" aria-label="Thông tin học thuật buổi seminar">
+          <div class="hud-meta-cell">
+            <span class="hud-meta-k">GVHD</span>
+            <strong class="hud-meta-v" data-edit-text="seminar-advisor">TS. Nguyễn Thị Cẩm Thu</strong>
+          </div>
+          <div class="hud-meta-cell">
+            <span class="hud-meta-k">MÔN HỌC</span>
+            <strong class="hud-meta-v" data-edit-text="seminar-course">Sinh học bức xạ</strong>
+          </div>
+          <div class="hud-meta-cell">
+            <span class="hud-meta-k">NHÓM THỰC HIỆN</span>
+            <strong class="hud-meta-v" data-edit-text="seminar-group">Nhóm 6</strong>
+          </div>
+          <div class="hud-meta-action">
+            <a class="button primary hud-start-btn" href="#chuong-trinh">
+              <span class="focus-icon" aria-hidden="true"></span>
+              <span data-edit-text="hero-start">Xem 4 Modules →</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 01: TỔNG QUAN 4 MODULES CHUẨN THEO YÊU CẦU -->
+    <section id="chuong-trinh" class="overview deck-slide" data-slide-index="1" data-station-code="4 MODULES" aria-labelledby="overview-title">
+      <div class="shell">
+        <div class="overview-head">
+          <div>
+            <p class="eyebrow"><span></span> Cấu trúc website <i></i> 4 Modules chuẩn</p>
+            <h2 id="overview-title" data-edit-text="overview-title" data-edit-accent>Bốn mô-đun tính toán<br> trong không gian 3D<span class="dot">.</span></h2>
+          </div>
+          <p data-edit-text="overview-intro">Bấm chọn trực tiếp một mô-đun bên dưới, dùng phím 1–4, hoặc rê chuột lên mép trên để mở thanh điều hướng bất kỳ lúc nào trong buổi báo cáo.</p>
+        </div>
+        <!-- Bấm vào 1 trong 4 ô để chuyển thẳng sang file HTML của module tương ứng -->
+        <div class="module-links">
+          <a href="modules/module1.html" target="_self">
+            <span class="module-index">MODULE 01 · MỞ TRANG ↗</span>
+            <span class="module-name" data-edit-text="module-1-name">BED cho mô lành và mô bướu không tính đến tái sinh</span>
+            <span class="module-note" data-edit-text="module-1-note">So sánh trực tiếp đáp ứng mô bướu (α/β = 10 Gy) &amp; mô lành (α/β = 3 Gy) theo mô hình LQ</span>
+          </a>
+          <a href="modules/module2.html" target="_self">
+            <span class="module-index">MODULE 02 · MỞ TRANG ↗</span>
+            <span class="module-name" data-edit-text="module-2-name">BED cho mô lành và mô bướu tính đến tái sinh</span>
+            <span class="module-note" data-edit-text="module-2-note">Đánh giá ảnh hưởng tổng thời gian điều trị T, mốc T<sub>k</sub> và hệ số tái sinh K</span>
+          </a>
+          <a href="modules/module3.html" target="_self">
+            <span class="module-index">MODULE 03 · MỞ TRANG ↗</span>
+            <span class="module-name" data-edit-text="module-3-name">Chuyển đổi phác đồ điều trị</span>
+            <span class="module-note" data-edit-text="module-3-note">Quy đổi EQD2 và tính số phân liều tương đương khi chuyển sang liều/buổi mới d<sub>2</sub></span>
+          </a>
+          <a href="modules/module4.html" target="_self">
+            <span class="module-index">MODULE 04 · MỞ TRANG ↗</span>
+            <span class="module-name" data-edit-text="module-4-name">Sửa sai phân liều</span>
+            <span class="module-note" data-edit-text="module-4-note">Xác minh sai lệch 1 phân liều và hiệu chỉnh liều các buổi còn lại để bảo toàn mô lành</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- HÀNH TRÌNH 3D QUA 4 MODULES -->
+    <section class="journey" id="hanh-trinh" aria-label="Không gian mô phỏng 3D bốn modules">
+      <div class="stage" aria-hidden="true">
+        <div class="stage-fallback"></div>
+        <canvas id="journey-canvas"></canvas>
+        <div class="stage-shade"></div>
+        <div class="view-finder"><i></i><i></i><i></i><i></i></div>
+        <div class="stage-label">
+          <span class="indicator"></span>
+          <div><div id="scene-name">MODULE 01 · BED KHÔNG TÁI SINH</div><small id="scene-type">Mô phỏng 3D</small></div>
+        </div>
+      </div>
+
+      <div class="journey-content">
+        <!-- MODULE 01: BED CHO MÔ LÀNH VÀ MÔ BƯỚU KHÔNG TÍNH ĐẾN TÁI SINH -->
+        <article class="chapter deck-slide" id="mo-dun-1" data-slide-index="2" data-station-code="MODULE 01" aria-labelledby="title-1">
+          <div class="chapter-copy">
+            <p class="eyebrow"><span></span> Module 01 <i></i> Mô hình LQ · Không tính tái sinh</p>
+            <h2 id="title-1" data-edit-text="chapter-1-title">BED cho mô lành và mô bướu không tính đến tái sinh</h2>
+            <p class="chapter-deck" data-edit-text="chapter-1-intro">So sánh trực tiếp đáp ứng sinh học trên mô bướu (α/β lớn) và mô lành đáp ứng muộn (α/β nhỏ) khi thay đổi số phân liều và kích thước phân liều giữa các chiến lược xạ trị.</p>
+            <div class="equation" aria-label="BED bằng n nhân d nhân một cộng d chia alpha trên beta">
+              <span>BED = <em>n · d</em> [1 + <em>d</em> / (α/β)]</span>
+              <small><i>n</i>: số phân liều · <i>d</i>: liều mỗi phân liều (Gy) · Giả sử hồi phục hoàn toàn giữa các lần chiếu.</small>
+            </div>
+
+            <div class="tps-panel" aria-label="Bảng tính trực tiếp Module 01">
+              <div class="tps-head">
+                <span>TÍNH TRỰC TIẾP · MÔ BƯỚU &amp; MÔ LÀNH</span>
+                <div class="tps-presets">
+                  <button type="button" class="tps-chip active" data-preset-m1="30,2.0">Quy ước (30×2,0)</button>
+                  <button type="button" class="tps-chip" data-preset-m1="20,3.0">Giảm PL (20×3,0)</button>
+                  <button type="button" class="tps-chip" data-preset-m1="50,1.2">Siêu PL (50×1,2)</button>
+                </div>
+              </div>
+
+              <div class="tps-sliders">
+                <label class="tps-slider-row">
+                  <span>Số phân liều <b>n</b></span>
+                  <input type="range" id="m1-n" min="3" max="70" step="1" value="30">
+                  <output id="m1-n-val">30 buổi</output>
+                </label>
+                <label class="tps-slider-row">
+                  <span>Liều/buổi <b>d</b></span>
+                  <input type="range" id="m1-d" min="0.8" max="6.0" step="0.1" value="2.0">
+                  <output id="m1-d-val">2,0 Gy</output>
+                </label>
+              </div>
+
+              <div class="tps-readout">
+                <div class="tps-stat">
+                  <small>Tổng liều vật lý D</small>
+                  <strong id="m1-total">60,0 Gy</strong>
+                </div>
+                <div class="tps-stat accent">
+                  <small>BED Mô bướu (α/β = 10)</small>
+                  <strong id="m1-bed10">72,00 Gy<sub>10</sub></strong>
+                </div>
+                <div class="tps-stat teal">
+                  <small>BED Mô lành (α/β = 3)</small>
+                  <strong id="m1-bed3">100,00 Gy<sub>3</sub></strong>
+                </div>
+              </div>
+
+              <div class="tps-bars">
+                <div class="tps-bar-row">
+                  <span>Mô bướu (10 Gy) so với 2 Gy/buổi cùng D</span>
+                  <div class="tps-bar-track"><i id="m1-bar10" class="bar-amber" style="width: 93%"></i></div>
+                  <em id="m1-delta10">−6,7%</em>
+                </div>
+                <div class="tps-bar-row">
+                  <span>Mô lành (3 Gy) so với 2 Gy/buổi cùng D</span>
+                  <div class="tps-bar-track"><i id="m1-bar3" class="bar-teal" style="width: 84%"></i></div>
+                  <em id="m1-delta3">−16,0%</em>
+                </div>
+              </div>
+              <div class="tps-foot-link"><a href="modules/module1.html" target="_self">Mở trang đầy đủ Module 01 →</a></div>
+            </div>
+          </div>
+        </article>
+
+        <!-- MODULE 02: BED CHO MÔ LÀNH VÀ MÔ BƯỚU TÍNH ĐẾN TÁI SINH -->
+        <article class="chapter deck-slide" id="mo-dun-2" data-slide-index="3" data-station-code="MODULE 02" aria-labelledby="title-2">
+          <div class="chapter-copy">
+            <p class="eyebrow"><span></span> Module 02 <i></i> Thời gian điều trị &amp; Tái sinh</p>
+            <h2 id="title-2" data-edit-text="chapter-2-title">BED cho mô lành và mô bướu tính đến tái sinh</h2>
+            <p class="chapter-deck" data-edit-text="chapter-2-intro">Khi tổng thời gian điều trị <i>T</i> vượt mốc khởi phát tăng sinh <i>T</i><sub>k</sub>, tế bào bướu và mô lành đáp ứng sớm bắt đầu tái sinh nhanh, làm giảm BED hiệu dụng theo từng ngày kéo dài.</p>
+            <div class="equation" aria-label="BED hiệu chỉnh bằng BED cơ sở trừ K nhân giá trị lớn hơn giữa không và T trừ T k">
+              <span>BED<sub>T</sub> = BED<sub>0</sub> − <em>K</em> · max(0, <em>T</em> − <em>T</em><sub>k</sub>)</span>
+              <small>Mô lành đáp ứng muộn thường bỏ qua tái sinh (<i>K</i> ≈ 0); mô bướu &amp; mô đáp ứng sớm chịu hao hụt <i>K</i> mỗi ngày sau <i>T</i><sub>k</sub>.</small>
+            </div>
+
+            <div class="tps-panel" aria-label="Bảng tính trực tiếp Module 02">
+              <div class="tps-head">
+                <span>ĐỒNG BỘ TỪ MODULE 01</span>
+                <div class="tps-presets">
+                  <button type="button" class="tps-chip active" data-normal-mode="late">Mô lành muộn (K=0)</button>
+                  <button type="button" class="tps-chip" data-normal-mode="early">Mô lành sớm (K=0,4)</button>
+                </div>
+              </div>
+
+              <div class="tps-sliders">
+                <label class="tps-slider-row">
+                  <span>Vượt mốc <b>T − T<sub>k</sub></b></span>
+                  <input type="range" id="m2-dt" min="0" max="21" step="1" value="7">
+                  <output id="m2-dt-val">7 ngày</output>
+                </label>
+                <label class="tps-slider-row">
+                  <span>Hệ số bướu <b>K<sub>bướu</sub></b></span>
+                  <input type="range" id="m2-k" min="0.2" max="1.2" step="0.1" value="0.6">
+                  <output id="m2-k-val">0,6 Gy<sub>10</sub>/ng</output>
+                </label>
+              </div>
+
+              <div class="tps-readout">
+                <div class="tps-stat warn">
+                  <small>Hao hụt bướu (K·ΔT)</small>
+                  <strong id="m2-loss">−4,20 Gy<sub>10</sub></strong>
+                </div>
+                <div class="tps-stat accent">
+                  <small>BED<sub>T</sub> Mô bướu</small>
+                  <strong id="m2-bedt-tumor">36,12 Gy<sub>10</sub></strong>
+                </div>
+                <div class="tps-stat teal">
+                  <small id="m2-normal-label">BED<sub>T</sub> Mô lành (α/β=3)</small>
+                  <strong id="m2-bedt-normal">50,40 Gy<sub>3</sub></strong>
+                </div>
+              </div>
+
+              <div class="tps-bars">
+                <div class="tps-bar-row">
+                  <span>Hiệu lực BED<sub>T</sub> mô bướu giữ lại so với BED<sub>0</sub></span>
+                  <div class="tps-bar-track"><i id="m2-bar" class="bar-amber" style="width: 89.6%"></i></div>
+                  <em id="m2-comp">Bù ≈ 3,1 buổi</em>
+                </div>
+              </div>
+              <div class="tps-foot-link"><a href="modules/module2.html" target="_self">Mở trang đầy đủ Module 02 →</a></div>
+            </div>
+          </div>
+        </article>
+
+        <!-- MODULE 03: CHUYỂN ĐỔI PHÁC ĐỒ ĐIỀU TRỊ -->
+        <article class="chapter deck-slide" id="mo-dun-3" data-slide-index="4" data-station-code="MODULE 03" aria-labelledby="title-3">
+          <div class="chapter-copy">
+            <p class="eyebrow"><span></span> Module 03 <i></i> Quy đổi EQD2 &amp; Chuyển phác đồ</p>
+            <h2 id="title-3" data-edit-text="chapter-3-title">Chuyển đổi phác đồ điều trị</h2>
+            <p class="chapter-deck" data-edit-text="chapter-3-intro">Quy đổi phác đồ hiện tại về liều tương đương 2 Gy/phân liều (EQD2) hoặc sang một liều/buổi mới <i>d</i><sub>2</sub> sao cho giữ nguyên hiệu lực sinh học trên mô đích đã chọn.</p>
+            <div class="equation" aria-label="EQD2 và công thức chuyển đổi phác đồ">
+              <span>EQD2 = BED / [1 + 2/(α/β)] · <em>n</em><sub>2</sub> = BED / [<em>d</em><sub>2</sub>(1 + <em>d</em><sub>2</sub>/(α/β))]</span>
+              <small>Chuyển đổi theo cùng tỉ số α/β của mô đích, sau đó kiểm tra lại BED trên mô còn lại.</small>
+            </div>
+
+            <div class="tps-panel" aria-label="Bảng tính trực tiếp Module 03">
+              <div class="tps-head">
+                <span>QUY ĐỔI EQD2 &amp; PHÁC ĐỒ MỚI (d<sub>2</sub>)</span>
+                <div class="tps-presets">
+                  <button type="button" class="tps-chip active" data-ab-preset="10">Bướu (α/β=10)</button>
+                  <button type="button" class="tps-chip" data-ab-preset="3">Mô muộn (α/β=3)</button>
+                  <button type="button" class="tps-chip" data-ab-preset="2">Tủy sống (α/β=2)</button>
+                </div>
+              </div>
+
+              <div class="tps-sliders">
+                <label class="tps-slider-row">
+                  <span>Tỉ số mô đích <b>α/β</b></span>
+                  <input type="range" id="m3-ab" min="1.5" max="15.0" step="0.5" value="10.0">
+                  <output id="m3-ab-val">10,0 Gy</output>
+                </label>
+                <label class="tps-slider-row">
+                  <span>Liều mới muốn đổi <b>d<sub>2</sub></b></span>
+                  <input type="range" id="m3-d2" min="1.0" max="6.0" step="0.1" value="2.5">
+                  <output id="m3-d2-val">2,5 Gy/buổi</output>
+                </label>
+              </div>
+
+              <div class="tps-readout">
+                <div class="tps-stat accent">
+                  <small>EQD2 (chuẩn 2 Gy)</small>
+                  <strong id="m3-eqd2">33,60 Gy</strong>
+                </div>
+                <div class="tps-stat teal">
+                  <small>Phác đồ mới (theo d<sub>2</sub>)</small>
+                  <strong id="m3-new-plan">16,8 × 2,0 Gy</strong>
+                </div>
+                <div class="tps-stat">
+                  <small>BED mô lành (3 Gy) mới</small>
+                  <strong id="m3-new-bed3">56,00 Gy<sub>3</sub></strong>
+                </div>
+              </div>
+
+              <p class="tps-note" id="m3-note">Để giữ cùng BED mô đích (40,32 Gy), chuyển sang 2,0 Gy/buổi cần khoảng 16,8 buổi (tổng D = 33,6 Gy; BED mô lành tăng lên 56,00 Gy₃).</p>
+              <div class="tps-foot-link"><a href="modules/module3.html" target="_self">Mở trang đầy đủ Module 03 →</a></div>
+            </div>
+          </div>
+        </article>
+
+        <!-- MODULE 04: SỬA SAI PHÂN LIỀU -->
+        <article class="chapter deck-slide" id="mo-dun-4" data-slide-index="5" data-station-code="MODULE 04" aria-labelledby="title-4">
+          <div class="chapter-copy">
+            <p class="eyebrow"><span></span> Module 04 <i></i> Kiểm soát chất lượng (QA)</p>
+            <h2 id="title-4" data-edit-text="chapter-4-title">Sửa sai phân liều</h2>
+            <p class="chapter-deck" data-edit-text="chapter-4-intro">Khi một phân liều thực tế lệch khỏi kế hoạch hoặc lịch chiếu bị gián đoạn, việc hiệu chỉnh bắt đầu từ dữ liệu nhật ký máy và tính toán lại liều cho các buổi còn lại.</p>
+            <ol class="workflow">
+              <li>Xác minh liều thực phát và thời điểm chiếu của từng phân liều đã thực hiện.</li>
+              <li>Tính độ lệch ΔBED trên mô bướu và cơ quan nguy cấp (OAR).</li>
+              <li>Hội chẩn liều điều chỉnh cho các buổi còn lại và kiểm tra độc lập trước khi áp dụng.</li>
+            </ol>
+
+            <div class="tps-panel" aria-label="Bảng tính trực tiếp Module 04">
+              <div class="tps-head">
+                <span>HIỆU CHỈNH 1 BUỔI SAI (BẢO TOÀN BED MÔ LÀNH α/β = 3)</span>
+              </div>
+
+              <div class="tps-sliders">
+                <label class="tps-slider-row">
+                  <span>Liều thực chiếu buổi sai</span>
+                  <input type="range" id="m4-derr" min="0.5" max="6.0" step="0.1" value="3.0">
+                  <output id="m4-derr-val">3,0 Gy</output>
+                </label>
+                <label class="tps-slider-row">
+                  <span>Số buổi còn lại <b>n<sub>còn</sub></b></span>
+                  <input type="range" id="m4-rem" min="1" max="25" step="1" value="10">
+                  <output id="m4-rem-val">10 buổi</output>
+                </label>
+              </div>
+
+              <div class="tps-readout">
+                <div class="tps-stat warn">
+                  <small>Lệch BED mô lành (1 buổi)</small>
+                  <strong id="m4-dbed3">+1,20 Gy<sub>3</sub></strong>
+                </div>
+                <div class="tps-stat teal">
+                  <small>Liều gợi ý cho n<sub>còn</sub> buổi</small>
+                  <strong id="m4-dnew">1,13 Gy/buổi</strong>
+                </div>
+                <div class="tps-stat accent">
+                  <small>Tổng BED bướu đạt được</small>
+                  <strong id="m4-bed10-final">40,26 Gy<sub>10</sub></strong>
+                </div>
+              </div>
+
+              <p class="tps-note" id="m4-note">So với liều kế hoạch 1,2 Gy/buổi từ Module 01. Chỉ dùng minh họa phương pháp hiệu chỉnh trong học thuật.</p>
+              <div class="tps-foot-link"><a href="modules/module4.html" target="_self">Mở trang đầy đủ Module 04 →</a></div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Phần đăng ký ẩn mặc định -->
+    <section class="registration" id="dang-ky" aria-labelledby="register-title" hidden>
+      <div class="shell registration-layout">
+        <div class="registration-copy">
+          <h2 id="register-title" data-edit-text="registration-title" data-edit-accent>Đăng ký<br> tham dự<span class="dot">.</span></h2>
+          <p data-edit-text="registration-intro">Cùng thảo luận các giả định đằng sau BED, EQD2 và cách đánh giá sai lệch trong xạ trị.</p>
+        </div>
+        <div class="registration-panel">
+          <form id="register-form" hidden>
+            <p id="registration-mode">Biểu mẫu thử nghiệm</p>
+            <label for="name" data-edit-text="registration-name">Họ và tên</label>
+            <input id="name" name="name" type="text" maxlength="120" autocomplete="name" required placeholder="Nguyễn Văn An">
+            <label for="email" data-edit-text="registration-email">Email</label>
+            <input id="email" name="email" type="email" maxlength="254" autocomplete="email" required placeholder="ban@example.com">
+            <button type="submit" class="button primary" data-edit-text="registration-submit">Thử đăng ký</button>
+          </form>
+          <a class="button primary external-form" id="external-form" hidden target="_blank" rel="noopener noreferrer" data-edit-text="registration-external">Mở biểu mẫu đăng ký</a>
+          <div class="form-confirmation" id="confirmation" hidden>
+            <span class="confirmation-mark" aria-hidden="true">✓</span>
+            <strong>Đã hoàn thành đăng ký thử.</strong>
+            <button class="text-link" type="button" id="register-again">Thử lại</button>
+          </div>
+          <p class="status-announcement" id="form-status" role="status"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 06: TÀI LIỆU THAM KHẢO -->
+    <footer id="tai-lieu" class="footer deck-slide" data-slide-index="6" data-station-code="TÀI LIỆU" aria-labelledby="source-title">
+      <div class="shell footer-content">
+        <div class="footer-top">
+          <div>
+            <h2 id="source-title" data-edit-text="sources-title">Tài liệu tham khảo</h2>
+            <p data-edit-text="sources-note">Các tình huống và công cụ tính toán mang tính giả định phục vụ seminar môn Sinh học Bức xạ. Mọi quyết định điều trị thực tế cần đánh giá lâm sàng và kiểm tra vật lý y khoa độc lập.</p>
+          </div>
+          <ul class="sources">
+            <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3473681/" target="_blank" rel="noopener noreferrer">Fowler · <i>21 years of biologically effective dose</i> (Br J Radiol)</a></li>
+            <li><a href="https://www.rcr.ac.uk/our-services/all-our-publications/clinical-oncology-publications/timely-delivery-of-radical-radiotherapy-guidelines-for-the-management-of-unscheduled-treatment-interruptions-fourth-edition/" target="_blank" rel="noopener noreferrer">Royal College of Radiologists · Hướng dẫn xử lý gián đoạn xạ trị</a></li>
+          </ul>
+        </div>
+        <div class="footer-bottom">
+          <span>GVHD: TS. Nguyễn Thị Cẩm Thu · Sinh học bức xạ · Nhóm 4 · Khoa Vật lý – Vật lý kỹ thuật, Trường ĐH KHTN – ĐHQG HCM</span>
+          <a href="#dau-trang">Về trang bìa (Phím 0) ↑</a>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <noscript><div class="no-js">Bật JavaScript để trải nghiệm mô phỏng 3D, thanh điều hướng ẩn/hiện và bảng tính tương tác 4 modules.</div></noscript>
+  <script type="module" src="./app.js"></script>
+  <script type="module" src="./editor.js"></script>
+</body>
+</html>

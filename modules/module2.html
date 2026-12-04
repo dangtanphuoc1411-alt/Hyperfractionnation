@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a1218">
+  <title>Module 02 · BED cho mô lành và mô bướu tính đến tái sinh</title>
+  <link rel="icon" href="../assets/mark.png" type="image/png">
+    <script>
+    const isLightMode = () => document.documentElement.dataset.theme === 'light';
+    function chartPalette() {
+      return isLightMode()
+        ? {
+            bg: '#ffffff',
+            grid: 'rgba(8, 21, 38, 0.17)',
+            axis: 'rgba(8, 21, 38, 0.68)',
+            tick: '#1a2f44',
+            title: '#081526',
+            label: '#0e243d',
+            amber: '#b84300',
+            amberSoft: 'rgba(184, 67, 0, 0.48)',
+            amberMid: 'rgba(184, 67, 0, 0.65)',
+            amberLine: 'rgba(184, 67, 0, 0.85)',
+            teal: '#00635d',
+            tealSoft: 'rgba(0, 99, 93, 0.48)',
+            tealArea: 'rgba(0, 99, 93, 0.13)',
+            warn: '#b41c18',
+            warnFill: 'rgba(180, 28, 24, 0.84)',
+            warnArea: 'rgba(180, 28, 24, 0.17)',
+            warnStroke: '#8f110e',
+            baseBar: '#536b82',
+            doneBar: '#4c657d',
+            dashRef: 'rgba(8, 21, 38, 0.50)',
+            dotRef: '#081526',
+            dotStroke: '#ffffff',
+            tagBg: '#ffffff',
+            onBarDark: '#ffffff',
+            onBarLight: '#ffffff',
+            totalText: '#081526',
+            subText: '#24394e',
+            dLine: '#3d566e'
+          }
+        : {
+            bg: chartPalette().dotStroke,
+            grid: chartPalette().grid,
+            axis: chartPalette().axis,
+            tick: chartPalette().tick,
+            title: chartPalette().title,
+            label: chartPalette().label,
+            amber: chartPalette().amber,
+            amberSoft: chartPalette().amberSoft,
+            amberMid: chartPalette().amberMid,
+            amberLine: chartPalette().amberLine,
+            teal: chartPalette().teal,
+            tealSoft: chartPalette().tealSoft,
+            tealArea: chartPalette().tealArea,
+            warn: chartPalette().warn,
+            warnFill: chartPalette().warnFill,
+            warnArea: chartPalette().warnArea,
+            warnStroke: chartPalette().warnStroke,
+            baseBar: chartPalette().baseBar,
+            doneBar: chartPalette().doneBar,
+            dashRef: 'rgba(244, 243, 235, 0.38)',
+            dotRef: chartPalette().totalText,
+            dotStroke: chartPalette().dotStroke,
+            tagBg: chartPalette().tagBg,
+            onBarDark: chartPalette().onBarDark,
+            onBarLight: chartPalette().dotStroke,
+            totalText: chartPalette().totalText,
+            subText: chartPalette().subText,
+            dLine: chartPalette().dLine
+          };
+    }
+
+    function syncLegendColors() {
+      const p = chartPalette();
+      const map = {
+        chartPalette().amber: p.amber,
+        chartPalette().teal: p.teal,
+        chartPalette().warn: p.warn,
+        chartPalette().baseBar: p.baseBar,
+        chartPalette().doneBar: p.doneBar,
+        chartPalette().totalText: p.dotRef,
+        chartPalette().dLine: p.dLine
+      };
+      document.querySelectorAll('.chart-legend i').forEach(el => {
+        if (!el.dataset.origColor) {
+          el.dataset.origColor = (el.style.background || el.style.backgroundColor || '').trim().toLowerCase();
+        }
+        const orig = el.dataset.origColor;
+        if (map[orig]) el.style.background = map[orig];
+      });
+    }
+
+
+    (function () {
+      try {
+        var saved = localStorage.getItem('bed-xatri-theme');
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.dataset.theme = saved;
+        }
+      } catch (e) {}
+    })();
+
+    const modThemeBtn = document.getElementById('mod-theme-toggle');
+    const modThemeIcon = document.getElementById('mod-theme-icon');
+    const modThemeLbl = document.getElementById('mod-theme-label');
+
+    function syncModTheme(mode, persist = true) {
+      const isLight = mode === 'light';
+      document.documentElement.dataset.theme = isLight ? 'light' : 'dark';
+      modThemeBtn?.setAttribute('aria-pressed', String(isLight));
+      if (modThemeIcon) modThemeIcon.textContent = isLight ? '☾' : '☀';
+      if (modThemeLbl) modThemeLbl.textContent = isLight ? 'Chế độ tối' : 'Chế độ sáng';
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isLight ? '#f4f6f9' : '#0a1218');
+      if (persist) {
+        try { localStorage.setItem('bed-xatri-theme', isLight ? 'light' : 'dark'); } catch (e) {}
+      }
+      syncLegendColors();
+      calc();
+    }
+
+    modThemeBtn?.addEventListener('click', () => syncModTheme(isLightMode() ? 'dark' : 'light'));
+    document.addEventListener('keydown', e => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if ((e.key === 't' || e.key === 'T') && !e.target.closest('input, textarea, select')) {
+        e.preventDefault();
+        syncModTheme(isLightMode() ? 'dark' : 'light');
+      }
+    });
+    window.addEventListener('storage', e => {
+      if (e.key === 'bed-xatri-theme' && (e.newValue === 'light' || e.newValue === 'dark')) {
+        syncModTheme(e.newValue, false);
+      }
+    });
+    syncModTheme(isLightMode() ? 'light' : 'dark', false);
+  </script>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body class="mod-page mod-bg-2">
+  <!-- Hình nền chuyên đề riêng cho Module 02 (../assets/bg-module2.webp) -->
+  <div class="mod-bg-layer" aria-hidden="true"></div>
+
+  <header class="mod-topbar">
+    <div class="shell mod-topbar-inner">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <a class="mod-back" href="../index.html" target="_self">← Quay lại trang chủ</a>
+        <div class="hud-logos" aria-hidden="true">
+          <span class="logo-chip"><img src="../assets/logo-khtn.png" alt=""></span>
+          <span class="logo-chip"><img src="../assets/logo-bomon.png" alt=""></span>
+        </div>
+      </div>
+
+      <nav class="mod-switcher" aria-label="Chuyển nhanh giữa 4 modules">
+          <a href="module1.html" target="_self">1. BED không tái sinh</a>
+          <a href="module2.html" target="_self" aria-current="page">2. BED có tái sinh</a>
+          <a href="module3.html" target="_self">3. Chuyển đổi phác đồ</a>
+          <a href="module4.html" target="_self">4. Sửa sai phân liều</a>
+      </nav>
+      <button type="button" class="mod-theme-btn" id="mod-theme-toggle" aria-pressed="false" title="Chuyển chế độ Sáng / Tối (Phím T)">
+        <span id="mod-theme-icon" aria-hidden="true">☀</span>
+        <span id="mod-theme-label">Sáng</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="mod-main">
+    <div class="shell">
+      <div class="mod-header">
+        <p class="eyebrow"><span></span> Module 02 <i></i> Hiệu ứng thời gian & Tái sinh</p>
+        <h1>BED cho mô lành và mô bướu tính đến tái sinh</h1>
+        <p class="mod-lead">Đánh giá mức sụt giảm BED theo tổng thời gian điều trị T khi vượt mốc khởi phát tái sinh tế bào Tk.</p>
+      </div>
+
+      <div class="mod-grid">
+        <section class="mod-card">
+          <h2>Thông số phác đồ &amp; thời gian điều trị</h2>
+          <div class="mod-field-grid">
+            <div class="mod-field">
+              <label for="n">Số phân liều (n)</label>
+              <input id="n" type="number" min="1" max="120" step="1" value="30">
+            </div>
+            <div class="mod-field">
+              <label for="d">Liều mỗi phân liều d (Gy)</label>
+              <input id="d" type="number" min="0.2" max="20" step="0.1" value="2.0">
+            </div>
+            <div class="mod-field">
+              <label for="T">Tổng thời gian điều trị T (ngày)</label>
+              <input id="T" type="number" min="1" max="150" step="1" value="42">
+              <small>Tính từ ngày chiếu đầu tiên tới ngày cuối</small>
+            </div>
+            <div class="mod-field">
+              <label for="Tk">Mốc khởi phát tái sinh T<sub>k</sub> (ngày)</label>
+              <input id="Tk" type="number" min="0" max="60" step="1" value="28">
+              <small>Thường 21–28 ngày với bướu đầu cổ</small>
+            </div>
+            <div class="mod-field">
+              <label for="Kt">Hệ số tái sinh bướu K<sub>bướu</sub> (Gy<sub>10</sub>/ngày)</label>
+              <input id="Kt" type="number" min="0" max="2.5" step="0.1" value="0.6">
+            </div>
+            <div class="mod-field">
+              <label for="Kn">Hệ số tái sinh mô lành K<sub>mô lành</sub></label>
+              <input id="Kn" type="number" min="0" max="2.0" step="0.1" value="0.0">
+              <small>Mô lành muộn = 0; mô lành sớm ≈ 0,3–0,5</small>
+            </div>
+          </div>
+          <div class="equation">
+            <span>BED<sub>T</sub> = <em>n · d</em> [1 + <em>d</em>/(α/β)] − <em>K</em> · max(0, <em>T</em> − <em>T</em><sub>k</sub>)</span>
+            <small>Mặc định dùng α/β = 10 Gy cho mô bướu và α/β = 3 Gy cho mô lành đáp ứng muộn.</small>
+          </div>
+        </section>
+
+        <section class="mod-card">
+          <h2>Kết quả BED hiệu chỉnh theo thời gian</h2>
+          <div class="tps-readout">
+            <div class="tps-stat warn">
+              <small>Hao hụt bướu K·(T−T<sub>k</sub>)</small>
+              <strong id="out-loss">−8,40 Gy<sub>10</sub></strong>
+            </div>
+            <div class="tps-stat accent">
+              <small>BED<sub>T</sub> Mô bướu (α/β=10)</small>
+              <strong id="out-bt">63,60 Gy<sub>10</sub></strong>
+            </div>
+            <div class="tps-stat teal">
+              <small>BED<sub>T</sub> Mô lành (α/β=3)</small>
+              <strong id="out-bn">100,00 Gy<sub>3</sub></strong>
+            </div>
+          </div>
+          <table class="mod-table">
+            <thead>
+              <tr><th>Thông số</th><th>Mô bướu</th><th>Mô lành</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>BED<sub>0</sub> (chưa tính tái sinh)</td><td><strong id="out-b0t">72,00 Gy₁₀</strong></td><td><strong id="out-b0n">100,00 Gy₃</strong></td></tr>
+              <tr><td>Số ngày vượt mốc max(0, T − T<sub>k</sub>)</td><td colspan="2"><strong id="out-dt">14 ngày</strong></td></tr>
+              <tr><td>Số phân liều tương đương cần bù</td><td><strong id="out-comp">3,5 buổi</strong></td><td><strong id="out-comp-n">0,0 buổi</strong></td></tr>
+            </tbody>
+          </table>
+          <p class="tps-note" id="out-note">Kéo dài thời gian điều trị vượt T<sub>k</sub> làm giảm BED hiệu dụng của khối bướu nhưng hầu như không giảm độc tính muộn trên mô lành.</p>
+        </section>
+      </div>
+
+      <section class="mod-charts-section" aria-label="Biểu đồ trực quan hóa công thức Module 02">
+        <div class="mod-charts-heading">
+          <p class="eyebrow"><span></span> Biểu đồ trực quan <i></i> Mô tả hoàn chỉnh công thức</p>
+          <span class="mod-charts-hint">Tự động cập nhật tức thì khi thay đổi thông số</span>
+        </div>
+        <div class="mod-charts-grid">
+          <article class="chart-card">
+            <div class="chart-head">
+              <div>
+                <h3>Biểu đồ 1: Diễn biến BED<sub>T</sub> theo tổng thời gian điều trị T</h3>
+                <small>Đi ngang khi T ≤ T<sub>k</sub> · Giảm với hệ số góc −K khi T &gt; T<sub>k</sub></small>
+              </div>
+              <div class="chart-legend">
+                <span><i style="background:#f6ad63"></i>Mô bướu</span>
+                <span><i style="background:#83dad0"></i>Mô lành</span>
+                <span><i style="background:#ff7b6b"></i>Vùng hao hụt</span>
+              </div>
+            </div>
+            <div class="chart-canvas-wrap"><canvas id="chart-m2-1"></canvas></div>
+            <p class="chart-caption">Thể hiện trực quan hàm max(0, T − T<sub>k</sub>): trước mốc T<sub>k</sub> chưa có hao hụt, sau mốc T<sub>k</sub> mỗi ngày kéo dài làm tụt K (Gy/ngày).</p>
+          </article>
+
+          <article class="chart-card">
+            <div class="chart-head">
+              <div>
+                <h3>Biểu đồ 2: Cân bằng BED<sub>0</sub>, Hao hụt tái sinh &amp; BED<sub>T</sub> còn lại</h3>
+                <small>Phân rã trực tiếp BED<sub>T</sub> = BED<sub>0</sub> − K·ΔT</small>
+              </div>
+              <div class="chart-legend">
+                <span><i style="background:#f6ad63"></i>BED<sub>T</sub> Bướu</span>
+                <span><i style="background:#83dad0"></i>BED<sub>T</sub> Mô lành</span>
+                <span><i style="background:#ff7b6b"></i>Hao hụt K·ΔT</span>
+              </div>
+            </div>
+            <div class="chart-canvas-wrap"><canvas id="chart-m2-2"></canvas></div>
+            <p class="chart-caption">So sánh phần BED hiệu dụng còn giữ lại so với phần bị triệt tiêu do tăng sinh tế bào trong giai đoạn vượt mốc T<sub>k</sub>.</p>
+          </article>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="mod-footer">
+    <div class="shell mod-footer-inner">
+      <span>GVHD: TS. Nguyễn Thị Cẩm Thu · Sinh học bức xạ · Khoa Vật lý – Vật lý kỹ thuật, Trường ĐH KHTN – ĐHQG HCM</span>
+      <div style="display:flex;gap:18px;">
+        <a href="module1.html">← Module 01</a>
+        <a href="module3.html">Module 03 →</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+
+    function setupCanvas(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(280, Math.round(rect.width));
+      const h = Math.max(220, Math.round(rect.height));
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      return { ctx, w, h };
+    }
+
+    function drawAxes(ctx, pad, w, h, xTicks, yTicks, xLabel, yLabel) {
+      const pw = w - pad.l - pad.r;
+      const ph = h - pad.t - pad.b;
+
+      ctx.strokeStyle = 'rgba(166, 191, 204, 0.14)';
+      ctx.lineWidth = 1;
+      yTicks.forEach(tk => {
+        ctx.beginPath();
+        ctx.moveTo(pad.l, tk.py);
+        ctx.lineTo(w - pad.r, tk.py);
+        ctx.stroke();
+      });
+      xTicks.forEach(tk => {
+        ctx.beginPath();
+        ctx.moveTo(tk.px, pad.t);
+        ctx.lineTo(tk.px, h - pad.b);
+        ctx.stroke();
+      });
+
+      ctx.strokeStyle = 'rgba(166, 191, 204, 0.42)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(pad.l, pad.t);
+      ctx.lineTo(pad.l, h - pad.b);
+      ctx.lineTo(w - pad.r, h - pad.b);
+      ctx.stroke();
+
+      ctx.fillStyle = '#a9bec5';
+      ctx.font = (isLightMode() ? '700 ' : '') + '11px SFMono-Regular, Consolas, monospace';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      yTicks.forEach(tk => ctx.fillText(tk.label, pad.l - 8, tk.py));
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      xTicks.forEach(tk => ctx.fillText(tk.label, tk.px, h - pad.b + 7));
+
+      ctx.fillStyle = '#d3e4e9';
+      ctx.font = '600 11px Manrope, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(xLabel, pad.l + pw / 2, h - 4);
+
+      ctx.save();
+      ctx.translate(14, pad.t + ph / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText(yLabel, 0, 0);
+      ctx.restore();
+    }
+
+    function drawTag(ctx, x, y, text, color, align = 'left') {
+      ctx.font = '700 11px SFMono-Regular, Consolas, monospace';
+      const tw = ctx.measureText(text).width;
+      const bw = tw + 12, bh = 20;
+      const cw = ctx.canvas.clientWidth || 400;
+      const ch = ctx.canvas.clientHeight || 280;
+      let bx = align === 'right' ? x - bw - 8 : align === 'center' ? x - bw / 2 : x + 8;
+      bx = Math.max(6, Math.min(cw - bw - 6, bx));
+      const by = Math.max(6, Math.min(ch - bh - 6, y - bh / 2));
+      ctx.fillStyle = 'rgba(7, 17, 25, 0.90)';
+      ctx.strokeStyle = color;
+      ctx.lineWidth = isLightMode() ? 1.6 : 1;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, 4);
+      else ctx.rect(bx, by, bw, bh);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, bx + bw / 2, by + bh / 2 + 0.5);
+    }
+
+    function drawDot(ctx, x, y, color) {
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.globalAlpha = 0.25;
+      ctx.beginPath();
+      ctx.arc(x, y, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.beginPath();
+      ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#071119';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function niceMax(val) {
+      if (val <= 0) return 10;
+      const mag = Math.pow(10, Math.floor(Math.log10(val)));
+      const norm = val / mag;
+      const step = norm <= 1.2 ? 1.2 : norm <= 1.5 ? 1.5 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 3 ? 3 : norm <= 4 ? 4 : norm <= 5 ? 5 : norm <= 6 ? 6 : norm <= 8 ? 8 : 10;
+      return step * mag;
+    }
+
+    const fmt = (v, k = 2) => Number(v).toFixed(k).replace('.', ',');
+    const ids = ['n', 'd', 'T', 'Tk', 'Kt', 'Kn'].map(id => document.getElementById(id));
+    const c1 = document.getElementById('chart-m2-1');
+    const c2 = document.getElementById('chart-m2-2');
+
+    function drawChart1(b0t, b0n, T, Tk, Kt, Kn, bt, bn) {
+      const { ctx, w, h } = setupCanvas(c1);
+      const pad = { l: 56, r: 22, t: 24, b: 44 };
+      const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+      const tMax = Math.max(60, Math.ceil((Math.max(T, Tk) + 14) / 10) * 10);
+      const yMax = niceMax(Math.max(b0t, b0n) * 1.14);
+      const xOf = x => pad.l + (x / tMax) * pw;
+      const yOf = y => h - pad.b - (y / yMax) * ph;
+
+      const xTicks = [];
+      const xStep = tMax <= 70 ? 10 : tMax <= 120 ? 20 : 30;
+      for (let x = 0; x <= tMax; x += xStep) xTicks.push({ px: xOf(x), label: String(x) });
+      const yTicks = [];
+      for (let i = 0; i <= 4; i++) {
+        const y = (yMax / 4) * i;
+        yTicks.push({ py: yOf(y), label: fmt(y, 0) });
+      }
+      drawAxes(ctx, pad, w, h, xTicks, yTicks, 'Tổng thời gian điều trị T (ngày)', 'BED_T (Gy)');
+
+      if (Kt > 0 && Tk < tMax) {
+        const endT = Math.min(tMax, Tk + b0t / Kt);
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(xOf(Tk), yOf(b0t));
+        ctx.lineTo(xOf(tMax), yOf(b0t));
+        ctx.lineTo(xOf(tMax), yOf(Math.max(0, b0t - Kt * (tMax - Tk))));
+        if (endT < tMax) ctx.lineTo(xOf(endT), yOf(0));
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(255, 123, 107, 0.16)';
+        ctx.fill();
+        ctx.restore();
+      }
+
+      ctx.save();
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = 'rgba(246, 173, 99, 0.65)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(xOf(Tk), pad.t);
+      ctx.lineTo(xOf(Tk), h - pad.b);
+      ctx.stroke();
+      ctx.fillStyle = '#f6ad63';
+      ctx.font = '700 10.5px SFMono-Regular, Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(`Tk = ${Tk}ng`, xOf(Tk), pad.t + 10);
+      ctx.restore();
+
+      ctx.strokeStyle = '#83dad0';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      for (let i = 0; i <= 120; i++) {
+        const t = (tMax * i) / 120;
+        const val = Math.max(0, b0n - Kn * Math.max(0, t - Tk));
+        if (i === 0) ctx.moveTo(xOf(t), yOf(val));
+        else ctx.lineTo(xOf(t), yOf(val));
+      }
+      ctx.stroke();
+
+      ctx.save();
+      ctx.setLineDash([3, 4]);
+      ctx.strokeStyle = 'rgba(246, 173, 99, 0.35)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(xOf(Tk), yOf(b0t));
+      ctx.lineTo(xOf(tMax), yOf(b0t));
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.strokeStyle = '#f6ad63';
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      for (let i = 0; i <= 120; i++) {
+        const t = (tMax * i) / 120;
+        const val = Math.max(0, b0t - Kt * Math.max(0, t - Tk));
+        if (i === 0) ctx.moveTo(xOf(t), yOf(val));
+        else ctx.lineTo(xOf(t), yOf(val));
+      }
+      ctx.stroke();
+
+      ctx.save();
+      ctx.setLineDash([2, 3]);
+      ctx.strokeStyle = 'rgba(244, 243, 235, 0.45)';
+      ctx.beginPath();
+      ctx.moveTo(xOf(T), pad.t);
+      ctx.lineTo(xOf(T), h - pad.b);
+      ctx.stroke();
+      ctx.restore();
+
+      const align = T > tMax * 0.62 ? 'right' : 'left';
+      drawDot(ctx, xOf(T), yOf(bn), '#83dad0');
+      drawDot(ctx, xOf(T), yOf(bt), '#f6ad63');
+      drawTag(ctx, xOf(T), yOf(bn) - 10, `Lành: ${fmt(bn, 1)}`, '#83dad0', align);
+      drawTag(ctx, xOf(T), yOf(bt) + 12, `Bướu: ${fmt(bt, 1)}`, '#f6ad63', align);
+    }
+
+    function drawChart2(b0t, b0n, lossT, lossN, bt, bn, compT) {
+      const { ctx, w, h } = setupCanvas(c2);
+      const pad = { l: 56, r: 18, t: 28, b: 50 };
+      const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+      const yMax = niceMax(Math.max(b0t, b0n) * 1.18);
+      const yOf = y => h - pad.b - (y / yMax) * ph;
+
+      const yTicks = [];
+      for (let i = 0; i <= 4; i++) {
+        const y = (yMax / 4) * i;
+        yTicks.push({ py: yOf(y), label: fmt(y, 0) });
+      }
+      drawAxes(ctx, pad, w, h, [], yTicks, 'Cấu trúc BED₀ = BED_T (giữ lại) + K·ΔT (hao hụt)', 'BED (Gy)');
+
+      const groups = [
+        { lbl: 'Mô bướu (α/β=10)', b0: b0t, rem: bt, loss: Math.min(b0t, lossT), col: '#f6ad63', sub: compT > 0 ? `Bù ≈ ${fmt(compT, 1)} buổi` : 'Không hao hụt' },
+        { lbl: 'Mô lành (α/β=3)', b0: b0n, rem: bn, loss: Math.min(b0n, lossN), col: '#83dad0', sub: lossN > 0 ? `Mất ${fmt(lossN, 1)} Gy` : 'Bảo toàn 100%' }
+      ];
+      const slot = pw / groups.length;
+      const bw = Math.min(92, slot * 0.42);
+      const y0 = h - pad.b;
+
+      groups.forEach((g, i) => {
+        const cx = pad.l + slot * (i + 0.5);
+        const x = cx - bw / 2;
+        const yRem = yOf(g.rem);
+        const yB0 = yOf(g.b0);
+
+        ctx.fillStyle = g.col;
+        ctx.fillRect(x, yRem, bw, y0 - yRem);
+
+        if (g.loss > 0.01) {
+          ctx.fillStyle = 'rgba(255, 123, 107, 0.78)';
+          ctx.fillRect(x, yB0, bw, yRem - yB0);
+          ctx.strokeStyle = '#ff9c8f';
+          ctx.lineWidth = 1.2;
+          ctx.strokeRect(x, yB0, bw, yRem - yB0);
+          if (yRem - yB0 > 18) {
+            ctx.fillStyle = '#071119';
+            ctx.font = '700 10.5px SFMono-Regular, Consolas, monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(`−${fmt(g.loss, 1)}`, cx, (yB0 + yRem) / 2);
+          }
+        }
+
+        if (y0 - yRem > 22) {
+          ctx.fillStyle = '#071119';
+          ctx.font = '800 11.5px SFMono-Regular, Consolas, monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(fmt(g.rem, 1), cx, (yRem + y0) / 2);
+        }
+
+        ctx.fillStyle = '#f4f3eb';
+        ctx.font = '700 11px SFMono-Regular, Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(`BED₀ = ${fmt(g.b0, 1)}`, cx, yB0 - 5);
+
+        ctx.fillStyle = '#d3e4e9';
+        ctx.font = '700 11px Manrope, system-ui, sans-serif';
+        ctx.textBaseline = 'top';
+        ctx.fillText(g.lbl, cx, y0 + 7);
+        ctx.fillStyle = '#a7bcc3';
+        ctx.font = '600 10px SFMono-Regular, Consolas, monospace';
+        ctx.fillText(g.sub, cx, y0 + 22);
+      });
+    }
+
+    function calc() {
+      const [n, d, T, Tk, Kt, Kn] = ids.map(el => Math.max(0, Number(el.value) || 0));
+      const dt = Math.max(0, T - Tk);
+      const b0t = n * d * (1 + d / 10);
+      const b0n = n * d * (1 + d / 3);
+      const lossT = Kt * dt;
+      const lossN = Kn * dt;
+      const bt = Math.max(0, b0t - lossT);
+      const bn = Math.max(0, b0n - lossN);
+      const fxT = d * (1 + d / 10);
+      const fxN = d * (1 + d / 3);
+      const compT = fxT > 0 ? lossT / fxT : 0;
+
+      document.getElementById('out-loss').innerHTML = lossT > 0 ? `−${fmt(lossT)} Gy<sub>10</sub>` : '0,00 Gy<sub>10</sub>';
+      document.getElementById('out-bt').innerHTML = `${fmt(bt)} Gy<sub>10</sub>`;
+      document.getElementById('out-bn').innerHTML = `${fmt(bn)} Gy<sub>3</sub>`;
+      document.getElementById('out-b0t').innerHTML = `${fmt(b0t)} Gy<sub>10</sub>`;
+      document.getElementById('out-b0n').innerHTML = `${fmt(b0n)} Gy<sub>3</sub>`;
+      document.getElementById('out-dt').textContent = `${dt} ngày`;
+      document.getElementById('out-comp').textContent = fxT > 0 ? `${fmt(compT, 1)} buổi` : '—';
+      document.getElementById('out-comp-n').textContent = fxN > 0 ? `${fmt(lossN / fxN, 1)} buổi` : '—';
+
+      drawChart1(b0t, b0n, T, Tk, Kt, Kn, bt, bn);
+      drawChart2(b0t, b0n, lossT, lossN, bt, bn, compT);
+    }
+    ids.forEach(el => el.addEventListener('input', calc));
+    new ResizeObserver(calc).observe(document.querySelector('.mod-charts-grid'));
+    calc();
+  </script>
+</body>
+</html>
