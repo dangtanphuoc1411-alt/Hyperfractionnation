@@ -1,5 +1,7 @@
 import * as T from './assets/three.module.min.js';
 
+const { text: t } = SiteLanguage;
+
 const stationZ = [-7.4, -20.4, -33.4, -46.4];
 const metals = {};
 const geometryCache = new Map();
@@ -68,6 +70,20 @@ function canvasTexture(width, height, paint) {
   paint(image.getContext('2d'), width, height);
   const texture = new T.CanvasTexture(image);
   texture.colorSpace = T.SRGBColorSpace;
+  return texture;
+}
+
+function localizedTexture(width, height, paint) {
+  const render = (ctx, w, h) => {
+    ctx.save();
+    paint(ctx, w, h);
+    ctx.restore();
+  };
+  const texture = canvasTexture(width, height, render);
+  texture.userData.updateLanguage = () => {
+    render(texture.image.getContext('2d'), width, height);
+    texture.needsUpdate = true;
+  };
   return texture;
 }
 
@@ -147,7 +163,7 @@ function buildHall(scene) {
 }
 
 function sign(parent, first, second, accent, x, y, z, width = 2.2) {
-  const texture = canvasTexture(768, 224, (ctx,w,h) => {
+  const texture = localizedTexture(768, 224, (ctx,w,h) => {
     ctx.fillStyle = '#101c24';
     ctx.fillRect(0,0,w,h);
     ctx.strokeStyle = '#5d7883';
@@ -156,10 +172,10 @@ function sign(parent, first, second, accent, x, y, z, width = 2.2) {
     ctx.fillStyle = accent;
     ctx.fillRect(30,34,6,h - 68);
     ctx.font = '500 30px monospace';
-    ctx.fillText(first,58,83);
+    ctx.fillText(t(...first),58,83,w - 90);
     ctx.fillStyle = '#daf0f0';
     ctx.font = '600 47px sans-serif';
-    ctx.fillText(second,58,153, w - 90);
+    ctx.fillText(t(...second),58,153,w - 90);
   });
   return place(parent, new T.PlaneGeometry(width, width * 224 / 768),
     new T.MeshBasicMaterial({map:texture}), x, y, z);
@@ -168,7 +184,7 @@ function sign(parent, first, second, accent, x, y, z, width = 2.2) {
 function screen(parent, kind, x, y, z, w, h) {
   const amber = '#f4ac63', teal = '#77e3d5';
   shell(parent, metals.rail, w, h, .12, x, y, z);
-  const texture = canvasTexture(704, 400, (ctx, width, height) => {
+  const texture = localizedTexture(704, 400, (ctx, width, height) => {
     ctx.fillStyle = '#0b1923';
     ctx.fillRect(0, 0, width, height);
     ctx.strokeStyle = '#4c758555';
@@ -188,12 +204,12 @@ function screen(parent, kind, x, y, z, w, h) {
     ctx.font = '22px monospace';
     ctx.fillStyle = '#a4c5cc';
     const title = {
-      cells:'ĐÁP ỨNG · MÔ HÌNH LQ',
-      time:'THAY ĐỔI BED THEO THỜI GIAN',
-      eqd:'QUY ĐỔI · BED / EQD2',
-      qa:'KIỂM TRA · NHẬT KÝ CHIẾU'
+      cells:['ĐÁP ỨNG · MÔ HÌNH LQ', 'RESPONSE · LQ MODEL'],
+      time:['THAY ĐỔI BED THEO THỜI GIAN', 'BED OVER TIME'],
+      eqd:['QUY ĐỔI · BED / EQD2', 'CONVERSION · BED / EQD2'],
+      qa:['KIỂM TRA · NHẬT KÝ CHIẾU', 'VERIFICATION · DELIVERY LOG']
     };
-    ctx.fillText(title[kind], 30, 31);
+    ctx.fillText(t(...title[kind]), 30, 31, width - 60);
     ctx.strokeStyle = teal;
     ctx.lineWidth = 4;
     ctx.setLineDash([]);
@@ -269,8 +285,8 @@ function biology(scene, z) {
   const exhibit = group(scene, 1.25,0,z);
   base(exhibit,3.8,1.42);
   const specimens = [
-    {x:-.88,tint:0xe9a563,light:metals.dimAmber,label:'MÔ BƯỚU'},
-    {x:.88,tint:0x6ed6cb,light:metals.dimCyan,label:'MÔ LÀNH'}
+    {x:-.88,tint:0xe9a563,light:metals.dimAmber,label:['MÔ BƯỚU', 'TUMOR']},
+    {x:.88,tint:0x6ed6cb,light:metals.dimCyan,label:['MÔ LÀNH', 'NORMAL TISSUE']}
   ];
   const glass = new T.MeshPhysicalMaterial({color:0x86b4c4,metalness:.1,roughness:.08,clearcoat:1,transparent:true,opacity:.19,depthWrite:false,side:T.FrontSide});
   for (const [i, item] of specimens.entries()) {
@@ -284,10 +300,10 @@ function biology(scene, z) {
     cell(model,item.tint,0,.04,0,.316,90 + i);
     cell(model,item.tint,-.22,-.23,.12,.161,140 + i);
     cell(model,item.tint,.235,.21,-.09,.171,150 + i);
-    sign(exhibit, 'α/β · VÍ DỤ',item.label,i ? '#83dad0' : '#f6ad63',item.x,1.10,.63,1.17);
+    sign(exhibit, ['α/β · VÍ DỤ', 'α/β · EXAMPLE'],item.label,i ? '#83dad0' : '#f6ad63',item.x,1.10,.63,1.17);
   }
   screen(exhibit,'cells',2.8,2.27,-1.25,1.53,.89);
-  sign(exhibit,'01  /  BED','ĐÁP ỨNG CỦA MÔ','#83dad0',.45,3.36,-2.27,2.45);
+  sign(exhibit,['01  /  BED', '01  /  BED'],['ĐÁP ỨNG CỦA MÔ', 'TISSUE RESPONSE'],'#83dad0',.45,3.36,-2.27,2.45);
 }
 
 function timeline(scene, z) {
@@ -306,7 +322,7 @@ function timeline(scene, z) {
   const threshold = box(track,metals.dimAmber,.018,1.24,.03,-.22,1.42,.18);
   threshold.rotation.z = -.02;
   screen(exhibit,'time',.1,2.38,-.97,3.5,1.23);
-  sign(exhibit,'02  /  BED + THỜI GIAN','TÁI SINH','#f6ad63',.28,3.59,-2.27,2.4);
+  sign(exhibit,['02  /  BED + THỜI GIAN', '02  /  BED + TIME'],['TÁI SINH', 'REPOPULATION'],'#f6ad63',.28,3.59,-2.27,2.4);
 }
 
 function conversion(scene, z) {
@@ -319,12 +335,12 @@ function conversion(scene, z) {
       const level = i ? [3,4,5,6,5,4][n] : [2,3,4,4,6,5][n];
       for (let k = 0; k < level; k++) box(exhibit, i ? metals.amber : metals.cyan,.115,.054,.034,x + (n - 2.5) * .167,1.09 + k * .077,.4);
     }
-    sign(exhibit,i ? '2 Gy / PHÂN LIỀU' : 'LIỀU HIỆU DỤNG',i ? 'EQD2' : 'BED',i ? '#f6ad63' : '#83dad0',x,2.045,.248,1.5);
+    sign(exhibit,i ? ['2 Gy / PHÂN LIỀU', '2 Gy / FRACTION'] : ['LIỀU HIỆU DỤNG', 'EFFECTIVE DOSE'],i ? ['EQD2', 'EQD2'] : ['BED', 'BED'],i ? '#f6ad63' : '#83dad0',x,2.045,.248,1.5);
   }
   const pulsePoints = new T.CatmullRomCurve3([new T.Vector3(-.48,1.35,.37),new T.Vector3(-.2,1.48,.54),new T.Vector3(.2,1.48,.54),new T.Vector3(.48,1.35,.37)]);
   place(exhibit,new T.TubeGeometry(pulsePoints,16,.023,8,false),metals.dimCyan,0,0,0);
   screen(exhibit,'eqd',.01,2.74,-.99,2.87,.94);
-  sign(exhibit,'03  /  SO SÁNH PHÁC ĐỒ','QUY ĐỔI LIỀU','#83dad0',.38,3.65,-2.29,2.4);
+  sign(exhibit,['03  /  SO SÁNH PHÁC ĐỒ', '03  /  SCHEDULE COMPARISON'],['QUY ĐỔI LIỀU', 'DOSE CONVERSION'],'#83dad0',.38,3.65,-2.29,2.4);
 }
 
 function treatment(scene,z) {
@@ -347,7 +363,7 @@ function treatment(scene,z) {
   box(exhibit,metals.dimAmber,.009,.006,.49,-.11,.978,.25);
   screen(exhibit,'qa',2.56,1.92,-.55,1.27,.8);
   box(exhibit,metals.rail,.1,1.52,.11,2.56,.78,-.63);
-  sign(exhibit,'04  /  QA','SAI LỆCH PHÂN LIỀU','#f6ad63',.32,3.87,-2.29,2.55);
+  sign(exhibit,['04  /  QA', '04  /  QA'],['SAI LỆCH PHÂN LIỀU', 'FRACTION DOSE ERROR'],'#f6ad63',.32,3.87,-2.29,2.55);
 }
 
 function makeScene(renderer) {
@@ -468,5 +484,9 @@ export function createJourney(canvas) {
     if (metals.dark) metals.dark.color.setHex(isLight ? 0x1d2e3d : 0x141e28);
   }
 
-  return {resize, draw, setTheme};
+  function updateLanguage() {
+    scene.traverse(object => object.material?.map?.userData.updateLanguage?.());
+  }
+
+  return {resize, draw, setTheme, updateLanguage};
 }

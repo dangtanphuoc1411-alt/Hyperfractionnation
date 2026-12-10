@@ -2284,6 +2284,24 @@ html[data-theme="light"] .mod-theme-btn:hover {
       linear-gradient(90deg, rgba(234, 237, 242, 0.35), transparent 60%);
   }
 }
+
+[data-language-switch][hidden] {
+  display: none;
+}
+.language-switch-home {
+  position: fixed;
+  z-index: 9;
+  top: 10px;
+  right: 10px;
+}
+html.nav-open .language-switch-home {
+  display: none;
+}
+.mod-topbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
 /* === BỔ SUNG V9: THÊM LẠI 1 LOGO BIỂU TƯỢNG Ở THANH TRÊN + KHÔI PHỤC HIỆU ỨNG TỰ MỜ/SÁNG KHI RÊ CHUỘT CHO GÓC DƯỚI PHẢI === */
 .hud-brand {
   gap: 10px;

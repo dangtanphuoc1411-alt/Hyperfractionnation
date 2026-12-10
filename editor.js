@@ -1,3 +1,4 @@
+const { text: t } = SiteLanguage;
 const editButton = document.querySelector('#edit-copy');
 const toolbar = document.querySelector('#editor-toolbar');
 const editorMessage = document.querySelector('#editor-message');
@@ -8,15 +9,20 @@ const dialog = document.querySelector('#editor-dialog');
 const input = document.querySelector('#editor-text');
 const fields = new Map();
 
-for (const element of document.querySelectorAll('[data-edit-text]')) {
-  const original = element.cloneNode(true);
-  for (const br of original.querySelectorAll('br')) br.replaceWith('\n');
-  fields.set(element.dataset.editText, {
-    element,
-    original: Array.from(element.childNodes, node => node.cloneNode(true)),
-    defaultText: original.textContent.trim().replace(/ *\n */g, '\n')
-  });
+function readDefaults(translatedOnly = false) {
+  for (const element of document.querySelectorAll('[data-edit-text]')) {
+    if (translatedOnly && !element.matches('[data-en], [data-en-html]')) continue;
+    const original = element.cloneNode(true);
+    for (const br of original.querySelectorAll('br')) br.replaceWith('\n');
+    fields.set(element.dataset.editText, {
+      element,
+      original: Array.from(element.childNodes, node => node.cloneNode(true)),
+      defaultText: original.textContent.trim().replace(/ *\n */g, '\n')
+    });
+  }
 }
+
+readDefaults();
 
 let saved = {};
 let revision = null;
@@ -102,7 +108,7 @@ editButton.addEventListener('click', () => {
   draft = {...saved};
   clearTimeout(statusTimer);
   status.textContent = '';
-  editorMessage.textContent = 'Chọn chữ có viền để sửa.';
+  editorMessage.textContent = t('Chọn chữ có viền để sửa.', 'Select outlined text to edit it.');
   saveButton.disabled = true;
   toggleEditor(true);
   cancelButton.focus({preventScroll:true});
@@ -122,7 +128,7 @@ dialog.querySelector('form').addEventListener('submit', event => {
   event.preventDefault();
   const text = input.value.trim();
   if (!text || text.length > 1000) {
-    input.setCustomValidity('Nhập từ 1 đến 1.000 ký tự.');
+    input.setCustomValidity(t('Nhập từ 1 đến 1.000 ký tự.', 'Enter 1 to 1,000 characters.'));
     input.reportValidity();
     return;
   }
@@ -131,19 +137,19 @@ dialog.querySelector('form').addEventListener('submit', event => {
   showText(selected,draft[selected]);
   const changed = changedKeys().length;
   saveButton.disabled = changed === 0;
-  editorMessage.textContent = changed ? 'Có thay đổi chưa lưu.' : 'Chọn chữ có viền để sửa.';
+  editorMessage.textContent = changed ? t('Có thay đổi chưa lưu.', 'You have unsaved changes.') : t('Chọn chữ có viền để sửa.', 'Select outlined text to edit it.');
   dialog.close();
 });
 
 cancelButton.addEventListener('click', () => {
   for (const key of changedKeys()) showText(key,saved[key]);
-  finish('Đã hủy thay đổi.');
+  finish(t('Đã hủy thay đổi.', 'Changes discarded.'));
 });
 saveButton.addEventListener('click', async () => {
   if (saving || !draft) return;
   saving = true;
   saveButton.disabled = cancelButton.disabled = true;
-  editorMessage.textContent = 'Đang lưu…';
+  editorMessage.textContent = t('Đang lưu…', 'Saving…');
   try {
     const response = await fetch('./api/content', {
       method:'PUT',
@@ -151,22 +157,34 @@ saveButton.addEventListener('click', async () => {
       body:JSON.stringify({revision,values:draft})
     });
     if (response.status === 409) {
-      editorMessage.textContent = 'Một phiên khác đã lưu nội dung. Hãy sao chép phần vừa sửa trước khi tải lại trang.';
+      editorMessage.textContent = t('Một phiên khác đã lưu nội dung. Hãy sao chép phần vừa sửa trước khi tải lại trang.', 'Another session saved changes. Copy your edits before reloading.');
       return;
     }
     if (!response.ok) throw new Error('Save failed');
     const result = await response.json();
     saved = {...draft};
     revision = result.revision;
-    editorMessage.textContent = 'Đã lưu thay đổi.';
+    editorMessage.textContent = t('Đã lưu thay đổi.', 'Changes saved.');
     saveButton.disabled = true;
-    finish('Đã lưu thay đổi.');
+    finish(t('Đã lưu thay đổi.', 'Changes saved.'));
   } catch {
-    editorMessage.textContent = 'Chưa lưu được. Bạn có thể thử lại.';
+    editorMessage.textContent = t('Chưa lưu được. Bạn có thể thử lại.', 'Saving failed. You can try again.');
   } finally {
     saving = false;
     cancelButton.disabled = false;
     saveButton.disabled = !draft || changedKeys().length === 0;
+  }
+});
+
+document.addEventListener('site-language-change', () => {
+  readDefaults(true);
+  for (const key of fields.keys()) showText(key, (draft ?? saved)[key]);
+  if (draft) {
+    editorMessage.textContent = saving
+      ? t('Đang lưu…', 'Saving…')
+      : changedKeys().length
+        ? t('Có thay đổi chưa lưu.', 'You have unsaved changes.')
+        : t('Chọn chữ có viền để sửa.', 'Select outlined text to edit it.');
   }
 });
 

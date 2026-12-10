@@ -4,137 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0a1218">
-  <title>Module 03 · Chuyển đổi phác đồ điều trị</title>
+  <title data-en="Module 03 · Converting treatment schedules">Module 03 · Chuyển đổi phác đồ điều trị</title>
   <link rel="icon" href="../assets/mark.png" type="image/png">
-    <script>
-    const isLightMode = () => document.documentElement.dataset.theme === 'light';
-    function chartPalette() {
-      return isLightMode()
-        ? {
-            bg: '#ffffff',
-            grid: 'rgba(8, 21, 38, 0.17)',
-            axis: 'rgba(8, 21, 38, 0.68)',
-            tick: '#1a2f44',
-            title: '#081526',
-            label: '#0e243d',
-            amber: '#b84300',
-            amberSoft: 'rgba(184, 67, 0, 0.48)',
-            amberMid: 'rgba(184, 67, 0, 0.65)',
-            amberLine: 'rgba(184, 67, 0, 0.85)',
-            teal: '#00635d',
-            tealSoft: 'rgba(0, 99, 93, 0.48)',
-            tealArea: 'rgba(0, 99, 93, 0.13)',
-            warn: '#b41c18',
-            warnFill: 'rgba(180, 28, 24, 0.84)',
-            warnArea: 'rgba(180, 28, 24, 0.17)',
-            warnStroke: '#8f110e',
-            baseBar: '#536b82',
-            doneBar: '#4c657d',
-            dashRef: 'rgba(8, 21, 38, 0.50)',
-            dotRef: '#081526',
-            dotStroke: '#ffffff',
-            tagBg: '#ffffff',
-            onBarDark: '#ffffff',
-            onBarLight: '#ffffff',
-            totalText: '#081526',
-            subText: '#24394e',
-            dLine: '#3d566e'
-          }
-        : {
-            bg: chartPalette().dotStroke,
-            grid: chartPalette().grid,
-            axis: chartPalette().axis,
-            tick: chartPalette().tick,
-            title: chartPalette().title,
-            label: chartPalette().label,
-            amber: chartPalette().amber,
-            amberSoft: chartPalette().amberSoft,
-            amberMid: chartPalette().amberMid,
-            amberLine: chartPalette().amberLine,
-            teal: chartPalette().teal,
-            tealSoft: chartPalette().tealSoft,
-            tealArea: chartPalette().tealArea,
-            warn: chartPalette().warn,
-            warnFill: chartPalette().warnFill,
-            warnArea: chartPalette().warnArea,
-            warnStroke: chartPalette().warnStroke,
-            baseBar: chartPalette().baseBar,
-            doneBar: chartPalette().doneBar,
-            dashRef: 'rgba(244, 243, 235, 0.38)',
-            dotRef: chartPalette().totalText,
-            dotStroke: chartPalette().dotStroke,
-            tagBg: chartPalette().tagBg,
-            onBarDark: chartPalette().onBarDark,
-            onBarLight: chartPalette().dotStroke,
-            totalText: chartPalette().totalText,
-            subText: chartPalette().subText,
-            dLine: chartPalette().dLine
-          };
-    }
-
-    function syncLegendColors() {
-      const p = chartPalette();
-      const map = {
-        chartPalette().amber: p.amber,
-        chartPalette().teal: p.teal,
-        chartPalette().warn: p.warn,
-        chartPalette().baseBar: p.baseBar,
-        chartPalette().doneBar: p.doneBar,
-        chartPalette().totalText: p.dotRef,
-        chartPalette().dLine: p.dLine
-      };
-      document.querySelectorAll('.chart-legend i').forEach(el => {
-        if (!el.dataset.origColor) {
-          el.dataset.origColor = (el.style.background || el.style.backgroundColor || '').trim().toLowerCase();
-        }
-        const orig = el.dataset.origColor;
-        if (map[orig]) el.style.background = map[orig];
-      });
-    }
-
-
-    (function () {
-      try {
-        var saved = localStorage.getItem('bed-xatri-theme');
-        if (saved === 'light' || saved === 'dark') {
-          document.documentElement.dataset.theme = saved;
-        }
-      } catch (e) {}
-    })();
-
-    const modThemeBtn = document.getElementById('mod-theme-toggle');
-    const modThemeIcon = document.getElementById('mod-theme-icon');
-    const modThemeLbl = document.getElementById('mod-theme-label');
-
-    function syncModTheme(mode, persist = true) {
-      const isLight = mode === 'light';
-      document.documentElement.dataset.theme = isLight ? 'light' : 'dark';
-      modThemeBtn?.setAttribute('aria-pressed', String(isLight));
-      if (modThemeIcon) modThemeIcon.textContent = isLight ? '☾' : '☀';
-      if (modThemeLbl) modThemeLbl.textContent = isLight ? 'Chế độ tối' : 'Chế độ sáng';
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isLight ? '#f4f6f9' : '#0a1218');
-      if (persist) {
-        try { localStorage.setItem('bed-xatri-theme', isLight ? 'light' : 'dark'); } catch (e) {}
-      }
-      syncLegendColors();
-      calc();
-    }
-
-    modThemeBtn?.addEventListener('click', () => syncModTheme(isLightMode() ? 'dark' : 'light'));
-    document.addEventListener('keydown', e => {
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if ((e.key === 't' || e.key === 'T') && !e.target.closest('input, textarea, select')) {
-        e.preventDefault();
-        syncModTheme(isLightMode() ? 'dark' : 'light');
-      }
-    });
-    window.addEventListener('storage', e => {
-      if (e.key === 'bed-xatri-theme' && (e.newValue === 'light' || e.newValue === 'dark')) {
-        syncModTheme(e.newValue, false);
-      }
-    });
-    syncModTheme(isLightMode() ? 'light' : 'dark', false);
-  </script>
+  <script src="../chart-ui.js"></script>
   <link rel="stylesheet" href="../style.css">
 </head>
 <body class="mod-page mod-bg-3">
@@ -144,134 +16,137 @@
   <header class="mod-topbar">
     <div class="shell mod-topbar-inner">
       <div style="display:flex;align-items:center;gap:12px;">
-        <a class="mod-back" href="../index.html" target="_self">← Quay lại trang chủ</a>
+        <a class="mod-back" href="../index.html" target="_self" data-en="← Back to homepage">← Quay lại trang chủ</a>
         <div class="hud-logos" aria-hidden="true">
           <span class="logo-chip"><img src="../assets/logo-khtn.png" alt=""></span>
           <span class="logo-chip"><img src="../assets/logo-bomon.png" alt=""></span>
         </div>
       </div>
 
-      <nav class="mod-switcher" aria-label="Chuyển nhanh giữa 4 modules">
-          <a href="module1.html" target="_self">1. BED không tái sinh</a>
-          <a href="module2.html" target="_self">2. BED có tái sinh</a>
-          <a href="module3.html" target="_self" aria-current="page">3. Chuyển đổi phác đồ</a>
-          <a href="module4.html" target="_self">4. Sửa sai phân liều</a>
+      <nav class="mod-switcher" aria-label="Chuyển nhanh giữa 4 modules" data-en-aria-label="Switch between the four modules">
+          <a href="module1.html" target="_self" data-en="1. BED without repopulation">1. BED không tái sinh</a>
+          <a href="module2.html" target="_self" data-en="2. BED with repopulation">2. BED có tái sinh</a>
+          <a href="module3.html" target="_self" aria-current="page" data-en="3. Schedule conversion">3. Chuyển đổi phác đồ</a>
+          <a href="module4.html" target="_self" data-en="4. Fraction correction">4. Sửa sai phân liều</a>
       </nav>
-      <button type="button" class="mod-theme-btn" id="mod-theme-toggle" aria-pressed="false" title="Chuyển chế độ Sáng / Tối (Phím T)">
-        <span id="mod-theme-icon" aria-hidden="true">☀</span>
-        <span id="mod-theme-label">Sáng</span>
-      </button>
+      <div class="mod-topbar-actions">
+        <button type="button" class="mod-theme-btn" id="mod-theme-toggle" aria-pressed="false" title="Chuyển chế độ Sáng / Tối (Phím T)" data-en-title="Switch between light and dark mode (press T)">
+          <span id="mod-theme-icon" aria-hidden="true">☀</span>
+          <span id="mod-theme-label" data-en="Light">Sáng</span>
+        </button>
+        <button type="button" class="mod-theme-btn language-switch" data-language-switch hidden>EN</button>
+      </div>
     </div>
   </header>
 
   <main class="mod-main">
     <div class="shell">
       <div class="mod-header">
-        <p class="eyebrow"><span></span> Module 03 <i></i> Quy đổi EQD2 & Phác đồ tương đương</p>
-        <h1>Chuyển đổi phác đồ điều trị</h1>
-        <p class="mod-lead">Quy đổi phác đồ sang chuẩn EQD2 (2 Gy/phân liều) và tính số phân liều tương đương ở mức liều mới d2.</p>
+        <p class="eyebrow" data-en-html="&lt;span&gt;&lt;/span&gt; Module 03 &lt;i&gt;&lt;/i&gt; EQD2 and equivalent schedules"><span></span> Module 03 <i></i> Quy đổi EQD2 & Phác đồ tương đương</p>
+        <h1 data-en="Converting treatment schedules">Chuyển đổi phác đồ điều trị</h1>
+        <p class="mod-lead" data-en="Convert a schedule to EQD2 (2 Gy per fraction) and calculate the equivalent number of fractions at the new dose d₂.">Quy đổi phác đồ sang chuẩn EQD2 (2 Gy/phân liều) và tính số phân liều tương đương ở mức liều mới d2.</p>
       </div>
 
       <div class="mod-grid">
         <section class="mod-card">
-          <h2>Phác đồ gốc &amp; liều đích cần chuyển</h2>
+          <h2 data-en="Original schedule and target dose">Phác đồ gốc &amp; liều đích cần chuyển</h2>
           <div class="tps-presets">
-            <button type="button" class="tps-chip active" data-ab="10">Giữ BED Bướu (α/β = 10)</button>
-            <button type="button" class="tps-chip" data-ab="3">Giữ BED Mô lành (α/β = 3)</button>
-            <button type="button" class="tps-chip" data-ab="2">Giữ BED Tủy sống (α/β = 2)</button>
+            <button type="button" class="tps-chip active" data-ab="10" data-en="Preserve tumor BED (α/β = 10)">Giữ BED Bướu (α/β = 10)</button>
+            <button type="button" class="tps-chip" data-ab="3" data-en="Preserve normal-tissue BED (α/β = 3)">Giữ BED Mô lành (α/β = 3)</button>
+            <button type="button" class="tps-chip" data-ab="2" data-en="Preserve spinal-cord BED (α/β = 2)">Giữ BED Tủy sống (α/β = 2)</button>
           </div>
           <div class="mod-field-grid">
             <div class="mod-field">
-              <label for="n1">Số phân liều gốc (n<sub>1</sub>)</label>
+              <label for="n1" data-en-html="Original number of fractions (n&lt;sub&gt;1&lt;/sub&gt;)">Số phân liều gốc (n<sub>1</sub>)</label>
               <input id="n1" type="number" min="1" max="120" step="1" value="30">
             </div>
             <div class="mod-field">
-              <label for="d1">Liều/buổi gốc d<sub>1</sub> (Gy)</label>
+              <label for="d1" data-en-html="Original dose per fraction d&lt;sub&gt;1&lt;/sub&gt; (Gy)">Liều/buổi gốc d<sub>1</sub> (Gy)</label>
               <input id="d1" type="number" min="0.5" max="20" step="0.1" value="2.0">
             </div>
             <div class="mod-field">
-              <label for="ab">Tỉ số α/β mô đích bảo toàn (Gy)</label>
+              <label for="ab" data-en="α/β of the target tissue (Gy)">Tỉ số α/β mô đích bảo toàn (Gy)</label>
               <input id="ab" type="number" min="0.5" max="25" step="0.5" value="10">
             </div>
             <div class="mod-field">
-              <label for="d2">Liều/buổi mới d<sub>2</sub> (Gy)</label>
+              <label for="d2" data-en-html="New dose per fraction d&lt;sub&gt;2&lt;/sub&gt; (Gy)">Liều/buổi mới d<sub>2</sub> (Gy)</label>
               <input id="d2" type="number" min="0.5" max="20" step="0.1" value="2.5">
-              <small>Liều mỗi buổi của phác đồ mới</small>
+              <small data-en="Dose per fraction in the new schedule">Liều mỗi buổi của phác đồ mới</small>
             </div>
           </div>
-          <div class="equation">
+          <div class="equation" data-en-html="&lt;span&gt;EQD2 = BED / [1 + 2/(α/β)] · &lt;em&gt;n&lt;/em&gt;&lt;sub&gt;2&lt;/sub&gt; = BED / [&lt;em&gt;d&lt;/em&gt;&lt;sub&gt;2&lt;/sub&gt; · (1 + &lt;em&gt;d&lt;/em&gt;&lt;sub&gt;2&lt;/sub&gt;/(α/β))]&lt;/span&gt; &lt;small&gt;Find the number of fractions n&lt;sub&gt;2&lt;/sub&gt; at the new dose d&lt;sub&gt;2&lt;/sub&gt; that preserves target-tissue BED, then check BED in the other tissue.&lt;/small&gt;">
             <span>EQD2 = BED / [1 + 2/(α/β)] · <em>n</em><sub>2</sub> = BED / [<em>d</em><sub>2</sub> · (1 + <em>d</em><sub>2</sub>/(α/β))]</span>
             <small>Tìm số phân liều n<sub>2</sub> ở liều mới d<sub>2</sub> cho cùng BED trên mô đích, đồng thời đối chiếu lại BED của mô còn lại.</small>
           </div>
         </section>
 
         <section class="mod-card">
-          <h2>Phác đồ sau chuyển đổi</h2>
+          <h2 data-en="Converted schedule">Phác đồ sau chuyển đổi</h2>
           <div class="tps-readout">
             <div class="tps-stat">
-              <small>BED mô đích gốc</small>
-              <strong id="out-bed">72,00 Gy</strong>
+              <small data-en="Original target-tissue BED">BED mô đích gốc</small>
+              <strong id="out-bed" data-en="72.00 Gy">72,00 Gy</strong>
             </div>
             <div class="tps-stat accent">
-              <small>EQD2 (chuẩn 2 Gy)</small>
-              <strong id="out-eqd2">60,00 Gy</strong>
+              <small data-en="EQD2 (2 Gy reference)">EQD2 (chuẩn 2 Gy)</small>
+              <strong id="out-eqd2" data-en="60.00 Gy">60,00 Gy</strong>
             </div>
             <div class="tps-stat teal">
-              <small>Số buổi mới n<sub>2</sub></small>
-              <strong id="out-n2">23,0 buổi</strong>
+              <small data-en-html="New number of fractions n&lt;sub&gt;2&lt;/sub&gt;">Số buổi mới n<sub>2</sub></small>
+              <strong id="out-n2" data-en="23.0 fractions">23,0 buổi</strong>
             </div>
           </div>
           <table class="mod-table">
             <thead>
-              <tr><th>So sánh</th><th>Phác đồ gốc</th><th>Phác đồ mới (theo n<sub>2</sub>)</th></tr>
+              <tr><th data-en="Metric">So sánh</th><th data-en="Original schedule">Phác đồ gốc</th><th data-en-html="New schedule (using n&lt;sub&gt;2&lt;/sub&gt;)">Phác đồ mới (theo n<sub>2</sub>)</th></tr>
             </thead>
             <tbody>
-              <tr><td>Phác đồ (n × d)</td><td><strong id="out-p1">30 × 2,0 Gy</strong></td><td><strong id="out-p2">23,0 × 2,5 Gy</strong></td></tr>
-              <tr><td>Tổng liều vật lý D</td><td><strong id="out-D1">60,0 Gy</strong></td><td><strong id="out-D2">57,6 Gy</strong></td></tr>
-              <tr><td>BED Bướu (α/β = 10)</td><td><strong id="out-b10-1">72,00 Gy₁₀</strong></td><td><strong id="out-b10-2">72,00 Gy₁₀</strong></td></tr>
-              <tr><td>BED Mô lành (α/β = 3)</td><td><strong id="out-b3-1">100,00 Gy₃</strong></td><td><strong id="out-b3-2">105,60 Gy₃</strong></td></tr>
+              <tr><td data-en="Schedule (n × d)">Phác đồ (n × d)</td><td><strong id="out-p1" data-en="30 × 2.0 Gy">30 × 2,0 Gy</strong></td><td><strong id="out-p2" data-en="23.0 × 2.5 Gy">23,0 × 2,5 Gy</strong></td></tr>
+              <tr><td data-en="Total physical dose D">Tổng liều vật lý D</td><td><strong id="out-D1" data-en="60.0 Gy">60,0 Gy</strong></td><td><strong id="out-D2" data-en="57.6 Gy">57,6 Gy</strong></td></tr>
+              <tr><td data-en="Tumor BED (α/β = 10)">BED Bướu (α/β = 10)</td><td><strong id="out-b10-1" data-en="72.00 Gy₁₀">72,00 Gy₁₀</strong></td><td><strong id="out-b10-2" data-en="72.00 Gy₁₀">72,00 Gy₁₀</strong></td></tr>
+              <tr><td data-en="Normal-tissue BED (α/β = 3)">BED Mô lành (α/β = 3)</td><td><strong id="out-b3-1" data-en="100.00 Gy₃">100,00 Gy₃</strong></td><td><strong id="out-b3-2" data-en="105.60 Gy₃">105,60 Gy₃</strong></td></tr>
             </tbody>
           </table>
           <p class="tps-note" id="out-note"></p>
         </section>
       </div>
 
-      <section class="mod-charts-section" aria-label="Biểu đồ trực quan hóa công thức Module 03">
+      <section class="mod-charts-section" aria-label="Biểu đồ trực quan hóa công thức Module 03" data-en-aria-label="Module 03 charts">
         <div class="mod-charts-heading">
-          <p class="eyebrow"><span></span> Biểu đồ trực quan <i></i> Mô tả hoàn chỉnh công thức</p>
-          <span class="mod-charts-hint">Tự động cập nhật tức thì khi thay đổi thông số</span>
+          <p class="eyebrow" data-en-html="&lt;span&gt;&lt;/span&gt; Charts &lt;i&gt;&lt;/i&gt; Formula visualization"><span></span> Biểu đồ trực quan <i></i> Mô tả hoàn chỉnh công thức</p>
+          <span class="mod-charts-hint" data-en="Updates as you change the inputs">Tự động cập nhật tức thì khi thay đổi thông số</span>
         </div>
         <div class="mod-charts-grid">
           <article class="chart-card">
             <div class="chart-head">
               <div>
-                <h3>Biểu đồ 1: Đường cong đồng hiệu quả sinh học n<sub>2</sub> theo d<sub>2</sub></h3>
-                <small>n<sub>2</sub>(d<sub>2</sub>) = BED / [d<sub>2</sub>·(1 + d<sub>2</sub>/(α/β))]</small>
+                <h3 data-en-html="Chart 1: Isoeffect curve for n&lt;sub&gt;2&lt;/sub&gt; versus d&lt;sub&gt;2&lt;/sub&gt;">Biểu đồ 1: Đường cong đồng hiệu quả sinh học n<sub>2</sub> theo d<sub>2</sub></h3>
+                <small data-en-html="n&lt;sub&gt;2&lt;/sub&gt;(d&lt;sub&gt;2&lt;/sub&gt;) = BED / [d&lt;sub&gt;2&lt;/sub&gt;·(1 + d&lt;sub&gt;2&lt;/sub&gt;/(α/β))]">n<sub>2</sub>(d<sub>2</sub>) = BED / [d<sub>2</sub>·(1 + d<sub>2</sub>/(α/β))]</small>
               </div>
-              <div class="chart-legend">
-                <span><i style="background:#f4f3eb"></i>Gốc (d₁, n₁)</span>
-                <span><i style="background:#f6ad63"></i>EQD2 (2 Gy)</span>
-                <span><i style="background:#83dad0"></i>Mới (d₂, n₂)</span>
+              <div class="chart-legend" data-en-html="&lt;span&gt;&lt;i data-chart-color=&quot;ink&quot;&gt;&lt;/i&gt;Original (d₁, n₁)&lt;/span&gt; &lt;span&gt;&lt;i data-chart-color=&quot;amber&quot;&gt;&lt;/i&gt;EQD2 (2 Gy)&lt;/span&gt; &lt;span&gt;&lt;i data-chart-color=&quot;teal&quot;&gt;&lt;/i&gt;New (d₂, n₂)&lt;/span&gt;">
+                <span><i data-chart-color="ink"></i>Gốc (d₁, n₁)</span>
+                <span><i data-chart-color="amber"></i>EQD2 (2 Gy)</span>
+                <span><i data-chart-color="teal"></i>Mới (d₂, n₂)</span>
               </div>
             </div>
             <div class="chart-canvas-wrap"><canvas id="chart-m3-1"></canvas></div>
-            <p class="chart-caption">Mọi điểm nằm trên đường cong đều tạo ra cùng giá trị BED cho mô đích đã chọn (bảo toàn hiệu quả sinh học).</p>
+            <p class="chart-caption" data-en="Every point on the curve produces the same BED for the selected target tissue.">Mọi điểm nằm trên đường cong đều tạo ra cùng giá trị BED cho mô đích đã chọn (bảo toàn hiệu quả sinh học).</p>
           </article>
 
           <article class="chart-card">
             <div class="chart-head">
               <div>
-                <h3>Biểu đồ 2: Đánh đổi sinh học khi đổi d<sub>2</sub> (Bướu vs Mô lành &amp; D<sub>2</sub>)</h3>
-                <small>Khi giữ cố định BED mô đích, mô có α/β khác sẽ biến thiên theo d<sub>2</sub></small>
+                <h3 data-en-html="Chart 2: Effect of changing d&lt;sub&gt;2&lt;/sub&gt; on tumor BED, normal-tissue BED and D&lt;sub&gt;2&lt;/sub&gt;">Biểu đồ 2: Đánh đổi sinh học khi đổi d<sub>2</sub> (Bướu vs Mô lành &amp; D<sub>2</sub>)</h3>
+                <small data-en-html="With target BED held constant, BED in tissue with a different α/β ratio varies with d&lt;sub&gt;2&lt;/sub&gt;.">Khi giữ cố định BED mô đích, mô có α/β khác sẽ biến thiên theo d<sub>2</sub></small>
               </div>
-              <div class="chart-legend">
-                <span><i style="background:#f6ad63"></i>BED Bướu (10)</span>
-                <span><i style="background:#83dad0"></i>BED Mô lành (3)</span>
-                <span><i style="background:#9eb5c0"></i>Tổng liều D₂</span>
+              <div class="chart-legend" data-en-html="&lt;span&gt;&lt;i data-chart-color=&quot;amber&quot;&gt;&lt;/i&gt;Tumor BED (10)&lt;/span&gt; &lt;span&gt;&lt;i data-chart-color=&quot;teal&quot;&gt;&lt;/i&gt;Normal-tissue BED (3)&lt;/span&gt; &lt;span&gt;&lt;i data-chart-color=&quot;doseLine&quot;&gt;&lt;/i&gt;Total dose D₂&lt;/span&gt;">
+                <span><i data-chart-color="amber"></i>BED Bướu (10)</span>
+                <span><i data-chart-color="teal"></i>BED Mô lành (3)</span>
+                <span><i data-chart-color="doseLine"></i>Tổng liều D₂</span>
               </div>
             </div>
             <div class="chart-canvas-wrap"><canvas id="chart-m3-2"></canvas></div>
-            <p class="chart-caption">Cho thấy rủi ro tăng BED mô lành khi chuyển sang liều cao hơn (giảm phân liều) hoặc lợi ích bảo vệ mô lành khi chia nhỏ liều.</p>
+            <p class="chart-caption" data-en="A higher dose per fraction can raise normal-tissue BED. Smaller fractions can help reduce it.">Cho thấy rủi ro tăng BED mô lành khi chuyển sang liều cao hơn (giảm phân liều) hoặc lợi ích bảo vệ mô lành khi chia nhỏ liều.</p>
           </article>
         </div>
       </section>
@@ -280,7 +155,7 @@
 
   <footer class="mod-footer">
     <div class="shell mod-footer-inner">
-      <span>GVHD: TS. Nguyễn Thị Cẩm Thu · Sinh học bức xạ · Khoa Vật lý – Vật lý kỹ thuật, Trường ĐH KHTN – ĐHQG HCM</span>
+      <span data-en="Advisor: Nguyễn Thị Cẩm Thu, PhD · Radiation Biology · Faculty of Physics and Engineering Physics, University of Science, VNU-HCM">GVHD: TS. Nguyễn Thị Cẩm Thu · Sinh học bức xạ · Khoa Vật lý – Vật lý kỹ thuật, Trường ĐH KHTN – ĐHQG HCM</span>
       <div style="display:flex;gap:18px;">
         <a href="module2.html">← Module 02</a>
         <a href="module4.html">Module 04 →</a>
@@ -288,124 +163,11 @@
     </div>
   </footer>
 
+  <script src="../language.js"></script>
   <script>
 
-    function setupCanvas(canvas) {
-      const rect = canvas.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = Math.max(280, Math.round(rect.width));
-      const h = Math.max(220, Math.round(rect.height));
-      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-        canvas.width = Math.round(w * dpr);
-        canvas.height = Math.round(h * dpr);
-      }
-      const ctx = canvas.getContext('2d');
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, w, h);
-      return { ctx, w, h };
-    }
-
-    function drawAxes(ctx, pad, w, h, xTicks, yTicks, xLabel, yLabel) {
-      const pw = w - pad.l - pad.r;
-      const ph = h - pad.t - pad.b;
-
-      ctx.strokeStyle = 'rgba(166, 191, 204, 0.14)';
-      ctx.lineWidth = 1;
-      yTicks.forEach(tk => {
-        ctx.beginPath();
-        ctx.moveTo(pad.l, tk.py);
-        ctx.lineTo(w - pad.r, tk.py);
-        ctx.stroke();
-      });
-      xTicks.forEach(tk => {
-        ctx.beginPath();
-        ctx.moveTo(tk.px, pad.t);
-        ctx.lineTo(tk.px, h - pad.b);
-        ctx.stroke();
-      });
-
-      ctx.strokeStyle = 'rgba(166, 191, 204, 0.42)';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(pad.l, pad.t);
-      ctx.lineTo(pad.l, h - pad.b);
-      ctx.lineTo(w - pad.r, h - pad.b);
-      ctx.stroke();
-
-      ctx.fillStyle = '#a9bec5';
-      ctx.font = (isLightMode() ? '700 ' : '') + '11px SFMono-Regular, Consolas, monospace';
-      ctx.textAlign = 'right';
-      ctx.textBaseline = 'middle';
-      yTicks.forEach(tk => ctx.fillText(tk.label, pad.l - 8, tk.py));
-
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'top';
-      xTicks.forEach(tk => ctx.fillText(tk.label, tk.px, h - pad.b + 7));
-
-      ctx.fillStyle = '#d3e4e9';
-      ctx.font = '600 11px Manrope, system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'bottom';
-      ctx.fillText(xLabel, pad.l + pw / 2, h - 4);
-
-      ctx.save();
-      ctx.translate(14, pad.t + ph / 2);
-      ctx.rotate(-Math.PI / 2);
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'top';
-      ctx.fillText(yLabel, 0, 0);
-      ctx.restore();
-    }
-
-    function drawTag(ctx, x, y, text, color, align = 'left') {
-      ctx.font = '700 11px SFMono-Regular, Consolas, monospace';
-      const tw = ctx.measureText(text).width;
-      const bw = tw + 12, bh = 20;
-      const cw = ctx.canvas.clientWidth || 400;
-      const ch = ctx.canvas.clientHeight || 280;
-      let bx = align === 'right' ? x - bw - 8 : align === 'center' ? x - bw / 2 : x + 8;
-      bx = Math.max(6, Math.min(cw - bw - 6, bx));
-      const by = Math.max(6, Math.min(ch - bh - 6, y - bh / 2));
-      ctx.fillStyle = 'rgba(7, 17, 25, 0.90)';
-      ctx.strokeStyle = color;
-      ctx.lineWidth = isLightMode() ? 1.6 : 1;
-      ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, 4);
-      else ctx.rect(bx, by, bw, bh);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = color;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(text, bx + bw / 2, by + bh / 2 + 0.5);
-    }
-
-    function drawDot(ctx, x, y, color) {
-      ctx.save();
-      ctx.fillStyle = color;
-      ctx.globalAlpha = 0.25;
-      ctx.beginPath();
-      ctx.arc(x, y, 9, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalAlpha = 1;
-      ctx.beginPath();
-      ctx.arc(x, y, 4.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#071119';
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    function niceMax(val) {
-      if (val <= 0) return 10;
-      const mag = Math.pow(10, Math.floor(Math.log10(val)));
-      const norm = val / mag;
-      const step = norm <= 1.2 ? 1.2 : norm <= 1.5 ? 1.5 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 3 ? 3 : norm <= 4 ? 4 : norm <= 5 ? 5 : norm <= 6 ? 6 : norm <= 8 ? 8 : 10;
-      return step * mag;
-    }
-
-    const fmt = (v, k = 2) => Number(v).toFixed(k).replace('.', ',');
+    const { setupCanvas, drawAxes, drawTag, drawDot, niceMax, chartPalette } = ChartUI;
+    const { text: t, formatNumber: fmt } = SiteLanguage;
     const elN1 = document.getElementById('n1');
     const elD1 = document.getElementById('d1');
     const elAb = document.getElementById('ab');
@@ -415,6 +177,7 @@
     const c2 = document.getElementById('chart-m3-2');
 
     function drawChart1(bed, ab, d1, n1, d2, n2, eqd2) {
+      const colors = chartPalette();
       const { ctx, w, h } = setupCanvas(c1);
       const pad = { l: 56, r: 22, t: 24, b: 44 };
       const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
@@ -434,7 +197,7 @@
         const y = (yMax / 4) * i;
         yTicks.push({ py: yOf(y), label: fmt(y, 0) });
       }
-      drawAxes(ctx, pad, w, h, xTicks, yTicks, 'Liều mỗi phân liều mới d₂ (Gy/buổi)', 'Số phân liều n₂');
+      drawAxes(ctx, pad, w, h, xTicks, yTicks, t('Liều mỗi phân liều mới d₂ (Gy/buổi)', 'New dose per fraction d₂ (Gy/fraction)'), t('Số phân liều n₂', 'Number of fractions n₂'));
 
       ctx.save();
       ctx.beginPath();
@@ -446,14 +209,14 @@
         if (!started) { ctx.moveTo(xOf(x), yOf(y)); started = true; }
         else ctx.lineTo(xOf(x), yOf(y));
       }
-      ctx.strokeStyle = '#83dad0';
+      ctx.strokeStyle = colors.teal;
       ctx.lineWidth = 2.8;
       ctx.stroke();
       ctx.restore();
 
       ctx.save();
       ctx.setLineDash([3, 3]);
-      ctx.strokeStyle = 'rgba(131, 218, 208, 0.45)';
+      ctx.strokeStyle = colors.tealGuide;
       ctx.beginPath();
       ctx.moveTo(xOf(d2), pad.t);
       ctx.lineTo(xOf(d2), h - pad.b);
@@ -461,20 +224,21 @@
       ctx.restore();
 
       if (d1 >= dMin && d1 <= dMax && n1 <= yMax) {
-        drawDot(ctx, xOf(d1), yOf(n1), '#f4f3eb');
+        drawDot(ctx, xOf(d1), yOf(n1), colors.ink);
       }
       if (2 >= dMin && 2 <= dMax && nEqd2 <= yMax) {
-        drawDot(ctx, xOf(2), yOf(nEqd2), '#f6ad63');
-        drawTag(ctx, xOf(2), yOf(nEqd2) - 16, `EQD2: ${fmt(nEqd2, 1)}×2 Gy`, '#f6ad63', 'left');
+        drawDot(ctx, xOf(2), yOf(nEqd2), colors.amber);
+        drawTag(ctx, xOf(2), yOf(nEqd2) - 16, `EQD2: ${fmt(nEqd2, 1)}×2 Gy`, colors.amber, 'left');
       }
       if (d2 >= dMin && d2 <= dMax && n2 <= yMax) {
         const align = d2 > dMax * 0.58 ? 'right' : 'left';
-        drawDot(ctx, xOf(d2), yOf(n2), '#83dad0');
-        drawTag(ctx, xOf(d2), yOf(n2) + 16, `Mới: ${fmt(n2, 1)}×${fmt(d2, 1)} Gy`, '#83dad0', align);
+        drawDot(ctx, xOf(d2), yOf(n2), colors.teal);
+        drawTag(ctx, xOf(d2), yOf(n2) + 16, t(`Mới: ${fmt(n2, 1)}×${fmt(d2, 1)} Gy`, `New: ${fmt(n2, 1)}×${fmt(d2, 1)} Gy`), colors.teal, align);
       }
     }
 
     function drawChart2(bed, ab, d1, d2) {
+      const colors = chartPalette();
       const { ctx, w, h } = setupCanvas(c2);
       const pad = { l: 56, r: 22, t: 24, b: 44 };
       const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
@@ -504,7 +268,7 @@
         const y = (yMax / 4) * i;
         yTicks.push({ py: yOf(y), label: fmt(y, 0) });
       }
-      drawAxes(ctx, pad, w, h, xTicks, yTicks, 'Liều mỗi phân liều mới d₂ (Gy/buổi)', 'BED & Tổng liều D₂ (Gy)');
+      drawAxes(ctx, pad, w, h, xTicks, yTicks, t('Liều mỗi phân liều mới d₂ (Gy/buổi)', 'New dose per fraction d₂ (Gy/fraction)'), t('BED & Tổng liều D₂ (Gy)', 'BED and total dose D₂ (Gy)'));
 
       const plotLine = (key, color, dash = [], lw = 2.4) => {
         ctx.save();
@@ -519,13 +283,13 @@
         ctx.stroke();
         ctx.restore();
       };
-      plotLine('D', '#9eb5c0', [5, 4], 1.8);
-      plotLine('b10', '#f6ad63', [], 2.6);
-      plotLine('b3', '#83dad0', [], 2.6);
+      plotLine('D', colors.doseLine, [5, 4], 1.8);
+      plotLine('b10', colors.amber, [], 2.6);
+      plotLine('b3', colors.teal, [], 2.6);
 
       ctx.save();
       ctx.setLineDash([3, 3]);
-      ctx.strokeStyle = 'rgba(244, 243, 235, 0.45)';
+      ctx.strokeStyle = colors.reference;
       ctx.beginPath();
       ctx.moveTo(xOf(d2), pad.t);
       ctx.lineTo(xOf(d2), h - pad.b);
@@ -535,11 +299,11 @@
       const n2 = bed / (d2 * (1 + d2 / ab));
       const D2 = n2 * d2, b10 = D2 * (1 + d2 / 10), b3 = D2 * (1 + d2 / 3);
       const align = d2 > dMax * 0.58 ? 'right' : 'left';
-      drawDot(ctx, xOf(d2), yOf(b3), '#83dad0');
-      drawDot(ctx, xOf(d2), yOf(b10), '#f6ad63');
-      drawDot(ctx, xOf(d2), yOf(D2), '#9eb5c0');
-      drawTag(ctx, xOf(d2), yOf(b3) - 10, `BED₃: ${fmt(b3, 1)}`, '#83dad0', align);
-      drawTag(ctx, xOf(d2), yOf(b10) + 10, `BED₁₀: ${fmt(b10, 1)}`, '#f6ad63', align);
+      drawDot(ctx, xOf(d2), yOf(b3), colors.teal);
+      drawDot(ctx, xOf(d2), yOf(b10), colors.amber);
+      drawDot(ctx, xOf(d2), yOf(D2), colors.doseLine);
+      drawTag(ctx, xOf(d2), yOf(b3) - 10, `BED₃: ${fmt(b3, 1)}`, colors.teal, align);
+      drawTag(ctx, xOf(d2), yOf(b10) + 10, `BED₁₀: ${fmt(b10, 1)}`, colors.amber, align);
     }
 
     function calc() {
@@ -556,7 +320,7 @@
 
       document.getElementById('out-bed').textContent = `${fmt(bed)} Gy`;
       document.getElementById('out-eqd2').textContent = `${fmt(eqd2)} Gy`;
-      document.getElementById('out-n2').textContent = `${fmt(n2, 1)} buổi`;
+      document.getElementById('out-n2').textContent = t(`${fmt(n2, 1)} buổi`, `${fmt(n2, 1)} fractions`);
       document.getElementById('out-p1').textContent = `${n1} × ${fmt(d1, 1)} Gy`;
       document.getElementById('out-p2').textContent = `${fmt(n2, 1)} × ${fmt(d2, 1)} Gy`;
       document.getElementById('out-D1').textContent = `${fmt(D1, 1)} Gy`;
@@ -566,7 +330,7 @@
       document.getElementById('out-b3-1').innerHTML = `${fmt(b3_1)} Gy<sub>3</sub>`;
       document.getElementById('out-b3-2').innerHTML = `${fmt(b3_2)} Gy<sub>3</sub>`;
       document.getElementById('out-note').textContent =
-        `Làm tròn lâm sàng gần nhất: ${Math.round(n2)} phân liều × ${fmt(d2, 1)} Gy (tổng ${fmt(Math.round(n2) * d2, 1)} Gy). Cần đối chiếu lại giới hạn OAR trước khi phê duyệt.`;
+        t(`Làm tròn lâm sàng gần nhất: ${Math.round(n2)} phân liều × ${fmt(d2, 1)} Gy (tổng ${fmt(Math.round(n2) * d2, 1)} Gy). Cần đối chiếu lại giới hạn OAR trước khi phê duyệt.`, `Rounded to the nearest whole fraction: ${Math.round(n2)} fractions × ${fmt(d2, 1)} Gy (${fmt(Math.round(n2) * d2, 1)} Gy total). Check organ-at-risk limits before approval.`);
 
       drawChart1(bed, ab, d1, n1, d2, n2, eqd2);
       drawChart2(bed, ab, d1, d2);
@@ -577,8 +341,7 @@
       abBtns.forEach(b => b.classList.toggle('active', b === btn));
       calc();
     }));
-    new ResizeObserver(calc).observe(document.querySelector('.mod-charts-grid'));
-    calc();
+    ChartUI.init(calc);
   </script>
 </body>
 </html>

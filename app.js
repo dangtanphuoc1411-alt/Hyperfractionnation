@@ -1,5 +1,6 @@
 import Lenis from './assets/lenis.js';
 
+const { text: t, formatNumber: fmt } = SiteLanguage;
 const root = document.documentElement;
 const topBar = document.querySelector('#collapsible-bar');
 const navHotzone = document.querySelector('#nav-hotzone');
@@ -39,10 +40,10 @@ const motionToggle = document.querySelector('#motion');
 const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
 
 const scenes = [
-  'MODULE 01 · BED KHÔNG TÁI SINH',
-  'MODULE 02 · BED CÓ TÁI SINH',
-  'MODULE 03 · CHUYỂN ĐỔI PHÁC ĐỒ',
-  'MODULE 04 · SỬA SAI PHÂN LIỀU'
+  ['MODULE 01 · BED KHÔNG TÁI SINH', 'MODULE 01 · BED WITHOUT REPOPULATION'],
+  ['MODULE 02 · BED CÓ TÁI SINH', 'MODULE 02 · BED WITH REPOPULATION'],
+  ['MODULE 03 · CHUYỂN ĐỔI PHÁC ĐỒ', 'MODULE 03 · SCHEDULE CONVERSION'],
+  ['MODULE 04 · SỬA SAI PHÂN LIỀU', 'MODULE 04 · FRACTION CORRECTION']
 ];
 
 let reduced = motionPreference.matches;
@@ -61,6 +62,7 @@ let renderedProgress = null;
 let lastTime = 0;
 let frame = 0;
 let contextLost = false;
+let sceneFallback = false;
 let sceneSized = false;
 
 // ---------------------------------------------------------
@@ -92,7 +94,7 @@ function setNavOpen(open) {
 function setNavPinned(pinned) {
   navPinned = Boolean(pinned);
   pinToggle?.setAttribute('aria-pressed', String(navPinned));
-  if (pinLabel) pinLabel.textContent = navPinned ? 'Đang ghim thanh' : 'Ghim thanh điều hướng';
+  if (pinLabel) pinLabel.textContent = navPinned ? t('Đang ghim thanh', 'Navigation pinned') : t('Ghim thanh điều hướng', 'Pin navigation');
   if (navPinned) setNavOpen(true);
 }
 
@@ -179,18 +181,18 @@ function setCleanMode(next) {
   cleanMode = Boolean(next);
   root.classList.toggle('clean-3d', cleanMode);
   cleanToggle?.setAttribute('aria-pressed', String(cleanMode));
-  if (cleanLabel) cleanLabel.textContent = cleanMode ? 'Hiện lại nội dung' : 'Ẩn chữ xem 3D';
+  if (cleanLabel) cleanLabel.textContent = cleanMode ? t('Hiện lại nội dung', 'Show content') : t('Ẩn chữ xem 3D', 'Hide text to view 3D');
   if (cleanRestore) cleanRestore.hidden = !cleanMode;
   if (cleanMode && !navPinned) setNavOpen(false);
 }
 
-function setActiveSlideUI(slideIndex) {
-  if (slideIndex === activeSlide && handleStation?.dataset.init) return;
+function setActiveSlideUI(slideIndex, refresh = false) {
+  if (!refresh && slideIndex === activeSlide && handleStation?.dataset.init) return;
   activeSlide = slideIndex;
   const el = slides[slideIndex];
   if (!el) return;
   if (handleStation) {
-    handleStation.textContent = el.dataset.stationCode || `TRẠM 0${slideIndex}`;
+    handleStation.textContent = el.dataset.stationCode || t(`TRẠM 0${slideIndex}`, `STATION 0${slideIndex}`);
     handleStation.dataset.init = '1';
   }
   if (deckCounter) {
@@ -226,7 +228,7 @@ function jumpToSlide(index) {
 function updateChapter(index) {
   if (index === activeChapter) return;
   activeChapter = index;
-  if (sceneName) sceneName.textContent = scenes[index];
+  if (sceneName) sceneName.textContent = t(...scenes[index]);
   stage?.style.setProperty('--stage-image', index % 2 ? 'url("./assets/planning.webp")' : 'url("./assets/linac.webp")');
 }
 
@@ -365,10 +367,10 @@ function applyTheme(mode, persist = true) {
   const isLight = currentTheme === 'light';
   themeToggle?.setAttribute('aria-pressed', String(isLight));
   if (themeLabel) {
-    themeLabel.textContent = isLight ? 'Chế độ tối (3D)' : 'Chế độ sáng (Seminar)';
+    themeLabel.textContent = isLight ? t('Chế độ tối (3D)', 'Dark mode (3D)') : t('Chế độ sáng (Seminar)', 'Light mode (Seminar)');
   }
   if (themeMeta) {
-    themeMeta.setAttribute('content', isLight ? '#f4f6f9' : '#0a1218');
+    themeMeta.setAttribute('content', isLight ? '#eaedf2' : '#0a1218');
   }
   if (persist) {
     try { localStorage.setItem(THEME_KEY, currentTheme); } catch (e) {}
@@ -398,11 +400,12 @@ function toggleFullscreen() {
   }
 }
 fsToggle?.addEventListener('click', toggleFullscreen);
-document.addEventListener('fullscreenchange', () => {
+function updateFullscreenLabel() {
   const active = Boolean(document.fullscreenElement);
   fsToggle?.setAttribute('aria-pressed', String(active));
-  if (fsLabel) fsLabel.textContent = active ? 'Thoát toàn màn hình' : 'Toàn màn hình';
-});
+  if (fsLabel) fsLabel.textContent = active ? t('Thoát toàn màn hình', 'Exit fullscreen') : t('Toàn màn hình', 'Fullscreen');
+}
+document.addEventListener('fullscreenchange', updateFullscreenLabel);
 
 moduleLinks?.addEventListener('pointermove', event => {
   if (reduced || event.pointerType === 'touch') return;
@@ -412,6 +415,13 @@ moduleLinks?.addEventListener('pointermove', event => {
   card.style.setProperty('--spotlight-x', `${event.clientX - area.left}px`);
   card.style.setProperty('--spotlight-y', `${event.clientY - area.top}px`);
 });
+
+function updateSceneType() {
+  if (!sceneType) return;
+  sceneType.textContent = sceneFallback || contextLost
+    ? t('Hình ảnh tái dựng', 'Reconstructed image')
+    : t('Mô phỏng 3D', '3D simulation');
+}
 
 function resizeScene() {
   if (scene && !contextLost && stage.clientWidth && stage.clientHeight) {
@@ -427,12 +437,14 @@ async function loadScene() {
     const {createJourney} = await import('./scene.js');
     scene = createJourney(canvas);
     scene.setTheme?.(currentTheme);
-    if (sceneType) sceneType.textContent = 'Mô phỏng 3D';
+    sceneFallback = false;
+    updateSceneType();
     resizeScene();
   } catch (error) {
-    if (sceneType) sceneType.textContent = 'Hình ảnh tái dựng';
+    sceneFallback = true;
+    updateSceneType();
     requestFrame();
-    console.warn('Chế độ hình ảnh tĩnh đang được sử dụng.', error);
+    console.warn(t('Chế độ hình ảnh tĩnh đang được sử dụng.', 'The static image view is active.'), error);
   }
 }
 
@@ -451,11 +463,11 @@ canvas.addEventListener('webglcontextlost', event => {
   event.preventDefault();
   contextLost = true;
   root.classList.remove('scene-ready');
-  if (sceneType) sceneType.textContent = 'Hình ảnh tái dựng';
+  updateSceneType();
 });
 canvas.addEventListener('webglcontextrestored', () => {
   contextLost = false;
-  if (sceneType) sceneType.textContent = 'Mô phỏng 3D';
+  updateSceneType();
   resizeScene();
 });
 window.addEventListener('scroll', requestFrame, {passive: true});
@@ -476,7 +488,6 @@ setNavOpen(false);
 // ---------------------------------------------------------
 // LIVE CALCULATORS CHO 4 MODULES CHUẨN
 // ---------------------------------------------------------
-const fmt = (value, digits = 2) => value.toFixed(digits).replace('.', ',');
 
 const m1N = document.querySelector('#m1-n');
 const m1D = document.querySelector('#m1-d');
@@ -541,7 +552,7 @@ function updateCalculators() {
   const pct10 = ((bed10 - refBed10) / refBed10) * 100;
   const pct3 = ((bed3 - refBed3) / refBed3) * 100;
 
-  m1NVal.textContent = `${n} buổi`;
+  m1NVal.textContent = t(`${n} buổi`, `${n} fractions`);
   m1DVal.textContent = `${fmt(d, 1)} Gy`;
   m1Total.textContent = `${fmt(D, 1)} Gy`;
   m1Bed10.innerHTML = `${fmt(bed10)} Gy<sub>10</sub>`;
@@ -570,21 +581,21 @@ function updateCalculators() {
   if (m2NormalMode === 'late') {
     bedTNormal = bed3;
     normalSub = '3';
-    normalLabel = 'BED<sub>T</sub> Mô lành muộn (α/β=3)';
+    normalLabel = t('BED<sub>T</sub> Mô lành muộn (α/β=3)', 'Late-responding tissue BED<sub>T</sub> (α/β = 3)');
   } else {
     bedTNormal = Math.max(0, bed10 - 0.4 * dt);
     normalSub = '10';
-    normalLabel = 'BED<sub>T</sub> Mô lành sớm (α/β=10)';
+    normalLabel = t('BED<sub>T</sub> Mô lành sớm (α/β=10)', 'Early-responding tissue BED<sub>T</sub> (α/β = 10)');
   }
 
-  if (m2DtVal) m2DtVal.textContent = `${dt} ngày`;
-  if (m2KVal) m2KVal.innerHTML = `${fmt(kTumor, 1)} Gy<sub>10</sub>/ng`;
-  if (m2Loss) m2Loss.innerHTML = dt > 0 ? `−${fmt(lossTumor)} Gy<sub>10</sub>` : `0,00 Gy<sub>10</sub>`;
+  if (m2DtVal) m2DtVal.textContent = t(`${dt} ngày`, `${dt} days`);
+  if (m2KVal) m2KVal.innerHTML = `${fmt(kTumor, 1)} Gy<sub>10</sub>/${t('ng', 'day')}`;
+  if (m2Loss) m2Loss.innerHTML = dt > 0 ? `−${fmt(lossTumor)} Gy<sub>10</sub>` : `${fmt(0)} Gy<sub>10</sub>`;
   if (m2BedTTumor) m2BedTTumor.innerHTML = `${fmt(bedTTumor)} Gy<sub>10</sub>`;
   if (m2NormalLabel) m2NormalLabel.innerHTML = normalLabel;
   if (m2BedTNormal) m2BedTNormal.innerHTML = `${fmt(bedTNormal)} Gy<sub>${normalSub}</sub>`;
   if (m2Bar) m2Bar.style.width = `${Math.max(4, Math.min(100, retain))}%`;
-  if (m2Comp) m2Comp.textContent = dt > 0 ? `Bù ≈ ${fmt(compFx, 1)} buổi` : 'Không cần bù';
+  if (m2Comp) m2Comp.textContent = dt > 0 ? t(`Bù ≈ ${fmt(compFx, 1)} buổi`, `Compensation ≈ ${fmt(compFx, 1)} fractions`) : t('Không cần bù', 'No compensation needed');
 
   // MODULE 03: Chuyển đổi phác đồ điều trị (EQD2 + sang liều mới d2)
   const ab = Number(m3Ab?.value ?? 10);
@@ -596,12 +607,12 @@ function updateCalculators() {
   const newBed3 = bedFormula(n2, d2, 3);
 
   if (m3AbVal) m3AbVal.textContent = `${fmt(ab, 1)} Gy`;
-  if (m3D2Val) m3D2Val.textContent = `${fmt(d2, 1)} Gy/buổi`;
+  if (m3D2Val) m3D2Val.textContent = t(`${fmt(d2, 1)} Gy/buổi`, `${fmt(d2, 1)} Gy/fraction`);
   if (m3Eqd2) m3Eqd2.textContent = `${fmt(eqd2)} Gy`;
   if (m3NewPlan) m3NewPlan.textContent = `${fmt(n2, 1)} × ${fmt(d2, 1)} Gy`;
   if (m3NewBed3) m3NewBed3.innerHTML = `${fmt(newBed3)} Gy<sub>3</sub>`;
   if (m3Note) {
-    m3Note.textContent = `Để giữ cùng BED mô đích (${fmt(bedTarget)} Gy ở α/β = ${fmt(ab, 1)} Gy), chuyển sang ${fmt(d2, 1)} Gy/buổi cần ~${fmt(n2, 1)} buổi (D = ${fmt(newTotalD, 1)} Gy; BED mô lành α/β=3 đạt ${fmt(newBed3)} Gy₃).`;
+    m3Note.textContent = t(`Để giữ cùng BED mô đích (${fmt(bedTarget)} Gy ở α/β = ${fmt(ab, 1)} Gy), chuyển sang ${fmt(d2, 1)} Gy/buổi cần ~${fmt(n2, 1)} buổi (D = ${fmt(newTotalD, 1)} Gy; BED mô lành α/β=3 đạt ${fmt(newBed3)} Gy₃).`, `To preserve target-tissue BED (${fmt(bedTarget)} Gy at α/β = ${fmt(ab, 1)} Gy), ${fmt(d2, 1)} Gy per fraction requires about ${fmt(n2, 1)} fractions (D = ${fmt(newTotalD, 1)} Gy; normal-tissue BED at α/β = 3 is ${fmt(newBed3)} Gy₃).`);
   }
   m3Presets.forEach(btn => {
     btn.classList.toggle('active', Math.abs(Number(btn.dataset.abPreset) - ab) < 0.01);
@@ -621,15 +632,15 @@ function updateCalculators() {
   const finalBed10 = nPast * d * (1 + d / 10) + dErr * (1 + dErr / 10) + nRem * dNew * (1 + dNew / 10);
 
   if (m4DerrVal) m4DerrVal.textContent = `${fmt(dErr, 1)} Gy`;
-  if (m4RemVal) m4RemVal.textContent = `${nRem} buổi`;
+  if (m4RemVal) m4RemVal.textContent = t(`${nRem} buổi`, `${nRem} fractions`);
   if (m4Dbed3) {
     const s = deltaBed3 >= 0 ? '+' : '−';
     m4Dbed3.innerHTML = `${s}${fmt(Math.abs(deltaBed3))} Gy<sub>3</sub>`;
   }
-  if (m4Dnew) m4Dnew.textContent = `${fmt(dNew, 2)} Gy/buổi`;
+  if (m4Dnew) m4Dnew.textContent = t(`${fmt(dNew, 2)} Gy/buổi`, `${fmt(dNew, 2)} Gy/fraction`);
   if (m4Bed10Final) m4Bed10Final.innerHTML = `${fmt(finalBed10)} Gy<sub>10</sub>`;
   if (m4Note) {
-    m4Note.textContent = `Nếu 1 buổi chiếu ${fmt(dErr, 1)} Gy thay vì ${fmt(d, 1)} Gy, hiệu chỉnh ${nRem} buổi còn lại về ${fmt(dNew, 2)} Gy/buổi giúp bảo toàn BED mô lành không vượt kế hoạch.`;
+    m4Note.textContent = t(`Nếu 1 buổi chiếu ${fmt(dErr, 1)} Gy thay vì ${fmt(d, 1)} Gy, hiệu chỉnh ${nRem} buổi còn lại về ${fmt(dNew, 2)} Gy/buổi giúp bảo toàn BED mô lành không vượt kế hoạch.`, `If one fraction delivered ${fmt(dErr, 1)} Gy in place of ${fmt(d, 1)} Gy, adjusting the remaining ${nRem} fractions to ${fmt(dNew, 2)} Gy per fraction keeps normal-tissue BED within the plan.`);
   }
 }
 
@@ -659,6 +670,18 @@ m3Presets.forEach(btn => {
     if (m3Ab) m3Ab.value = btn.dataset.abPreset;
     updateCalculators();
   });
+});
+
+document.addEventListener('site-language-change', () => {
+  if (pinLabel) pinLabel.textContent = navPinned ? t('Đang ghim thanh', 'Navigation pinned') : t('Ghim thanh điều hướng', 'Pin navigation');
+  if (cleanLabel) cleanLabel.textContent = cleanMode ? t('Hiện lại nội dung', 'Show content') : t('Ẩn chữ xem 3D', 'Hide text to view 3D');
+  setActiveSlideUI(activeSlide, true);
+  if (sceneName) sceneName.textContent = t(...scenes[Math.max(0, activeChapter)]);
+  updateSceneType();
+  updateFullscreenLabel();
+  scene?.updateLanguage();
+  applyTheme(currentTheme, false);
+  updateCalculators();
 });
 
 updateCalculators();
