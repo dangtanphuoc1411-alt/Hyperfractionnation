@@ -685,3 +685,441 @@ document.addEventListener('site-language-change', () => {
 });
 
 updateCalculators();
+// ---------------------------------------------------------
+// LƯU & QUẢN LÝ LỊCH SỬ SỐ LIỆU 4 MODULES (NÚT LƯU + TỰ LƯU KHI BẤM LINK)
+// ---------------------------------------------------------
+(() => {
+  const HISTORY_KEY = 'bed-xatri-history-v1';
+  const LIVE_STATE_KEY = 'bed-xatri-live-state-v1';
+
+  function loadHistory() {
+    try {
+      return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+    } catch {
+      return [];
+    }
+  }
+
+  function persistHistory(list) {
+    try {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
+    } catch (e) {
+      console.warn('Không thể lưu localStorage:', e);
+    }
+    updateHistoryBadges(list.length);
+  }
+
+  // Lưu toàn bộ trạng thái thanh trượt hiện tại để đồng bộ sang modules/module1..4.html
+  function saveLiveState() {
+    try {
+      const state = {
+        n: Number(m1N?.value ?? 30),
+        d: Number(m1D?.value ?? 2.0),
+        dt: Number(m2Dt?.value ?? 7),
+        kTumor: Number(m2K?.value ?? 0.6),
+        normalMode: m2NormalMode,
+        ab: Number(m3Ab?.value ?? 10.0),
+        d2: Number(m3D2?.value ?? 2.5),
+        dErr: Number(m4Derr?.value ?? 3.0),
+        nRem: Number(m4Rem?.value ?? 10),
+        updatedAt: Date.now()
+      };
+      localStorage.setItem(LIVE_STATE_KEY, JSON.stringify(state));
+    } catch {}
+  }
+
+  function captureModuleSnapshot(modCode, trigger = 'manual') {
+    const n = Number(m1N?.value ?? 30);
+    const d = Number(m1D?.value ?? 2);
+    const D = n * d;
+    const bed10 = bedFormula(n, d, 10);
+    const bed3 = bedFormula(n, d, 3);
+
+    if (modCode === 'M1') {
+      return {
+        id: Date.now(),
+        time: new Date().toLocaleString('vi-VN'),
+        module: 'M1',
+        trigger,
+        inputs: { n, d, D },
+        outputs: { bed10, bed3 }
+      };
+    }
+
+    if (modCode === 'M2') {
+      const dt = Number(m2Dt?.value ?? 7);
+      const kTumor = Number(m2K?.value ?? 0.6);
+      const lossTumor = kTumor * dt;
+      const bedTTumor = Math.max(0, bed10 - lossTumor);
+      const bedPerFx10 = d * (1 + d / 10);
+      const compFx = bedPerFx10 > 0 ? lossTumor / bedPerFx10 : 0;
+      const isLate = m2NormalMode === 'late';
+      const bedTNormal = isLate ? bed3 : Math.max(0, bed10 - 0.4 * dt);
+
+      return {
+        id: Date.now(),
+        time: new Date().toLocaleString('vi-VN'),
+        module: 'M2',
+        trigger,
+        inputs: { n, d, dt, kTumor, normalMode: m2NormalMode },
+        outputs: { lossTumor, bedTTumor, bedTNormal, normalSub: isLate ? 3 : 10, compFx }
+      };
+    }
+
+    if (modCode === 'M3') {
+      const ab = Number(m3Ab?.value ?? 10);
+      const d2 = Number(m3D2?.value ?? 2.0);
+      const bedTarget = bedFormula(n, d, ab);
+      const eqd2 = bedTarget / (1 + 2 / ab);
+      const n2 = bedTarget / (d2 * (1 + d2 / ab));
+      const newTotalD = n2 * d2;
+      const newBed3 = bedFormula(n2, d2, 3);
+
+      return {
+        id: Date.now(),
+        time: new Date().toLocaleString('vi-VN'),
+        module: 'M3',
+        trigger,
+        inputs: { n, d, ab, d2 },
+        outputs: { eqd2, n2, newTotalD, newBed3 }
+      };
+    }
+
+    if (modCode === 'M4') {
+      const dErr = Number(m4Derr?.value ?? 1.8);
+      const nRem = Number(m4Rem?.value ?? 10);
+      const abLate = 3;
+      const planFxBed3 = d * (1 + d / abLate);
+      const errFxBed3 = dErr * (1 + dErr / abLate);
+      const deltaBed3 = errFxBed3 - planFxBed3;
+      const targetRemBed3 = Math.max(0, (nRem + 1) * planFxBed3 - errFxBed3);
+      const perRemBed3 = targetRemBed3 / nRem;
+      const dNew = perRemBed3 > 0 ? (-1 + Math.sqrt(1 + (4 / abLate) * perRemBed3)) / (2 / abLate) : 0;
+      const nPast = Math.max(0, n - nRem - 1);
+      const finalBed10 = nPast * d * (1 + d / 10) + dErr * (1 + dErr / 10) + nRem * dNew * (1 + dNew / 10);
+
+      return {
+        id: Date.now(),
+        time: new Date().toLocaleString('vi-VN'),
+        module: 'M4',
+        trigger,
+        inputs: { n, d, dErr, nRem },
+        outputs: { deltaBed3, dNew, finalBed10 }
+      };
+    }
+    return null;
+  }
+
+  // Lưu bản ghi (tự chống trùng nếu bộ thông số đầu vào giống hệt bản ghi liền trước)
+  function saveModuleRecord(modCode, trigger = 'manual') {
+    const snap = captureModuleSnapshot(modCode, trigger);
+    if (!snap) return false;
+    const list = loadHistory();
+    const latest = list[0];
+    const isDuplicate =
+      latest &&
+      latest.module === snap.module &&
+      JSON.stringify(latest.inputs) === JSON.stringify(snap.inputs);
+
+    if (isDuplicate) {
+      latest.time = snap.time;
+      latest.trigger = trigger;
+    } else {
+      list.unshift(snap);
+    }
+    persistHistory(list);
+    return true;
+  }
+
+  function detectModuleFromHref(href) {
+    if (!href) return null;
+    const match = href.match(/modules\/module([1-4])\.html/i);
+    return match ? `M${match[1]}` : null;
+  }
+
+  // Tự động lưu số liệu & đồng bộ trạng thái khi bấm vào bất kỳ liên kết module nào
+  function handleModuleLinkNavigation(event) {
+    const anchor = event.target.closest?.('a[href]');
+    if (!anchor) return;
+    const modCode = detectModuleFromHref(anchor.getAttribute('href'));
+    if (!modCode) return;
+
+    saveLiveState();
+    saveModuleRecord(modCode, 'link');
+  }
+
+  document.addEventListener('click', handleModuleLinkNavigation, true);
+  document.addEventListener('auxclick', event => {
+    if (event.button === 1) handleModuleLinkNavigation(event);
+  }, true);
+
+  function formatRecordCells(rec) {
+    const { module: mod, inputs: i, outputs: o } = rec;
+    if (mod === 'M1') {
+      return {
+        badge: 'Module 01',
+        inText: `${i.n} ${t('buổi', 'fx')} × ${fmt(i.d, 1)} Gy (D = ${fmt(i.D, 1)} Gy)`,
+        outText: `BED₁₀ = ${fmt(o.bed10)} Gy₁₀ | BED₃ = ${fmt(o.bed3)} Gy₃`
+      };
+    }
+    if (mod === 'M2') {
+      return {
+        badge: 'Module 02',
+        inText: `${i.n}×${fmt(i.d, 1)} Gy | ΔT = ${i.dt} ${t('ng', 'd')} | k = ${fmt(i.kTumor, 1)}`,
+        outText: `BED_T(${t('bướu', 'tumor')}) = ${fmt(o.bedTTumor)} Gy₁₀ | BED_T(${t('lành', 'normal')}) = ${fmt(o.bedTNormal)} Gy${o.normalSub}`
+      };
+    }
+    if (mod === 'M3') {
+      return {
+        badge: 'Module 03',
+        inText: `${i.n}×${fmt(i.d, 1)} Gy | α/β = ${fmt(i.ab, 1)} → d₂ = ${fmt(i.d2, 1)} Gy`,
+        outText: `EQD2 = ${fmt(o.eqd2)} Gy | ${fmt(o.n2, 1)} × ${fmt(i.d2, 1)} Gy (BED₃ = ${fmt(o.newBed3)} Gy₃)`
+      };
+    }
+    const sign = o.deltaBed3 >= 0 ? '+' : '−';
+    return {
+      badge: 'Module 04',
+      inText: `${i.n}×${fmt(i.d, 1)} Gy | ${t('Sai', 'Err')} = ${fmt(i.dErr, 1)} Gy | ${t('Còn', 'Rem')} ${i.nRem}`,
+      outText: `ΔBED₃ = ${sign}${fmt(Math.abs(o.deltaBed3))} Gy₃ | d_new = ${fmt(o.dNew, 2)} Gy | BED₁₀ = ${fmt(o.finalBed10)} Gy₁₀`
+    };
+  }
+
+  const style = document.createElement('style');
+  style.textContent = `
+    .bed-save-row { display: flex; justify-content: flex-end; margin-top: 10px; }
+    .bed-save-btn {
+      padding: 6px 12px; border-radius: 8px; font-size: 0.8rem; font-weight: 600;
+      cursor: pointer; border: 1px solid rgba(56, 189, 248, 0.45);
+      background: rgba(56, 189, 248, 0.14); color: inherit; transition: 0.2s;
+    }
+    .bed-save-btn:hover { background: rgba(56, 189, 248, 0.28); }
+    .bed-history-fab {
+      position: fixed; left: 18px; bottom: 18px; z-index: 40;
+      padding: 8px 14px; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
+      cursor: pointer; border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(10, 18, 24, 0.85); color: #f8fafc; backdrop-filter: blur(10px);
+    }
+    html[data-theme="light"] .bed-history-fab {
+      background: rgba(255, 255, 255, 0.9); color: #0f172a;
+    }
+    html.clean-3d .bed-history-fab { opacity: 0; pointer-events: none; }
+    dialog#bed-history-dialog {
+      width: min(940px, 94vw); max-height: 84vh; border-radius: 16px;
+      border: 1px solid rgba(148, 163, 184, 0.3); padding: 20px;
+      background: #0a1218; color: #f1f5f9; box-shadow: 0 24px 60px rgba(0,0,0,0.55);
+    }
+    html[data-theme="light"] dialog#bed-history-dialog {
+      background: #ffffff; color: #0f172a;
+    }
+    dialog#bed-history-dialog::backdrop { background: rgba(2, 6, 23, 0.65); backdrop-filter: blur(4px); }
+    .bh-head, .bh-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .bh-tabs, .bh-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .bh-btn {
+      padding: 6px 11px; border-radius: 8px; font-size: 0.8rem; cursor: pointer;
+      border: 1px solid rgba(148, 163, 184, 0.3); background: transparent; color: inherit;
+    }
+    .bh-btn.active { background: #0284c7; color: #fff; border-color: #0284c7; }
+    .bh-btn.danger { border-color: rgba(244, 63, 94, 0.5); color: #fb7185; }
+    .bh-table-wrap { overflow-x: auto; max-height: 54vh; }
+    .bh-table { width: 100%; border-collapse: collapse; font-size: 0.83rem; text-align: left; }
+    .bh-table th, .bh-table td { padding: 9px 10px; border-bottom: 1px solid rgba(148, 163, 184, 0.2); }
+    .bh-tag { display: inline-block; padding: 2px 8px; border-radius: 6px; font-weight: 600; font-size: 0.76rem; background: rgba(56, 189, 248, 0.18); }
+    .bh-src { display: inline-block; margin-left: 5px; font-size: 0.7rem; opacity: 0.72; }
+  `;
+  document.head.appendChild(style);
+
+  const fab = document.createElement('button');
+  fab.type = 'button';
+  fab.className = 'bed-history-fab';
+  document.body.appendChild(fab);
+
+  let menuHistoryLabel = null;
+  if (toolsPopover) {
+    const menuBtn = document.createElement('button');
+    menuBtn.type = 'button';
+    menuBtn.className = 'tools-item';
+    menuBtn.setAttribute('role', 'menuitem');
+    menuBtn.innerHTML = `<span id="menu-history-label"></span><span class="hud-key">L</span>`;
+    menuHistoryLabel = menuBtn.querySelector('#menu-history-label');
+    menuBtn.addEventListener('click', () => {
+      setToolsMenuOpen(false);
+      openHistoryModal();
+    });
+    toolsPopover.appendChild(menuBtn);
+  }
+
+  function updateHistoryBadges(count = loadHistory().length) {
+    const label = t(`Lịch sử số liệu (${count})`, `Data history (${count})`);
+    fab.textContent = label;
+    if (menuHistoryLabel) menuHistoryLabel.textContent = label;
+  }
+
+  const dialog = document.createElement('dialog');
+  dialog.id = 'bed-history-dialog';
+  document.body.appendChild(dialog);
+
+  let currentFilter = 'ALL';
+
+  function openHistoryModal() {
+    renderHistoryTable();
+    dialog.showModal();
+  }
+
+  function renderHistoryTable() {
+    const all = loadHistory();
+    const filtered = currentFilter === 'ALL' ? all : all.filter(item => item.module === currentFilter);
+
+    dialog.innerHTML = `
+      <div class="bh-head">
+        <strong style="font-size:1.05rem">${t('Lịch sử tính toán 4 Modules', '4-Module Calculation History')}</strong>
+        <button type="button" class="bh-btn" id="bh-close">✕</button>
+      </div>
+      <div class="bh-toolbar">
+        <div class="bh-tabs">
+          <button type="button" class="bh-btn ${currentFilter === 'ALL' ? 'active' : ''}" data-filter="ALL">${t('Tất cả', 'All')}</button>
+          <button type="button" class="bh-btn ${currentFilter === 'M1' ? 'active' : ''}" data-filter="M1">Module 01</button>
+          <button type="button" class="bh-btn ${currentFilter === 'M2' ? 'active' : ''}" data-filter="M2">Module 02</button>
+          <button type="button" class="bh-btn ${currentFilter === 'M3' ? 'active' : ''}" data-filter="M3">Module 03</button>
+          <button type="button" class="bh-btn ${currentFilter === 'M4' ? 'active' : ''}" data-filter="M4">Module 04</button>
+        </div>
+        <div class="bh-actions">
+          <button type="button" class="bh-btn" id="bh-export-csv">${t('Xuất CSV (Excel)', 'Export CSV')}</button>
+          <button type="button" class="bh-btn" id="bh-export-json">${t('Sao lưu JSON', 'Backup JSON')}</button>
+          <label class="bh-btn" style="display:inline-flex;align-items:center">
+            ${t('Nạp JSON', 'Import JSON')} <input type="file" id="bh-import-json" accept=".json" hidden>
+          </label>
+          <button type="button" class="bh-btn danger" id="bh-clear-all">${t('Xóa tất cả', 'Clear all')}</button>
+        </div>
+      </div>
+      <div class="bh-table-wrap">
+        <table class="bh-table">
+          <thead>
+            <tr>
+              <th>${t('Thời gian', 'Time')}</th>
+              <th>Module</th>
+              <th>${t('Thông số đầu vào', 'Inputs')}</th>
+              <th>${t('Kết quả', 'Outputs')}</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            ${filtered.length ? filtered.map(rec => {
+              const cell = formatRecordCells(rec);
+              const srcTag = rec.trigger === 'link' ? `<span class="bh-src">(${t('chuyển trang', 'link')})</span>` : '';
+              return `
+                <tr>
+                  <td style="white-space:nowrap;opacity:0.8">${rec.time}</td>
+                  <td><span class="bh-tag">${cell.badge}</span>${srcTag}</td>
+                  <td>${cell.inText}</td>
+                  <td><strong>${cell.outText}</strong></td>
+                  <td><button type="button" class="bh-btn danger" data-del-id="${rec.id}">✕</button></td>
+                </tr>
+              `;
+            }).join('') : `<tr><td colspan="5" style="text-align:center;opacity:0.7;padding:20px">${t('Chưa có dữ liệu nào được lưu.', 'No saved records yet.')}</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    `;
+
+    dialog.querySelector('#bh-close')?.addEventListener('click', () => dialog.close());
+    dialog.querySelectorAll('[data-filter]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentFilter = btn.dataset.filter;
+        renderHistoryTable();
+      });
+    });
+    dialog.querySelectorAll('[data-del-id]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = Number(btn.dataset.delId);
+        persistHistory(loadHistory().filter(item => item.id !== id));
+        renderHistoryTable();
+      });
+    });
+    dialog.querySelector('#bh-clear-all')?.addEventListener('click', () => {
+      if (!confirm(t('Xóa toàn bộ lịch sử đã lưu?', 'Clear all saved history?'))) return;
+      persistHistory([]);
+      renderHistoryTable();
+    });
+    dialog.querySelector('#bh-export-csv')?.addEventListener('click', () => {
+      const list = loadHistory();
+      if (!list.length) return;
+      const rows = [['Thoi_gian', 'Module', 'Nguon_luu', 'Dau_vao', 'Ket_qua']];
+      list.forEach(rec => {
+        const c = formatRecordCells(rec);
+        const src = rec.trigger === 'link' ? 'Chuyen link' : 'Bam nut luu';
+        rows.push([rec.time, c.badge, src, c.inText, c.outText].map(v => `"${String(v).replace(/"/g, '""')}"`));
+      });
+      const blob = new Blob(['\uFEFF' + rows.map(r => r.join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `lich-su-bed-xatri-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+    });
+    dialog.querySelector('#bh-export-json')?.addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(loadHistory(), null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `backup-bed-xatri-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+    });
+    dialog.querySelector('#bh-import-json')?.addEventListener('change', async e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const imported = JSON.parse(await file.text());
+        if (Array.isArray(imported)) {
+          const map = new Map([...imported, ...loadHistory()].map(item => [item.id, item]));
+          persistHistory(Array.from(map.values()).sort((a, b) => b.id - a.id));
+          renderHistoryTable();
+        }
+      } catch {
+        alert(t('File JSON không hợp lệ.', 'Invalid JSON file.'));
+      }
+    });
+  }
+
+  const saveBtns = [];
+  [
+    { mod: 'M1', el: m1Delta3?.parentElement },
+    { mod: 'M2', el: m2Comp?.parentElement },
+    { mod: 'M3', el: m3Note },
+    { mod: 'M4', el: m4Note }
+  ].forEach(({ mod, el }) => {
+    if (!el) return;
+    const row = document.createElement('div');
+    row.className = 'bed-save-row';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'bed-save-btn';
+    btn.textContent = t('+ Lưu số liệu', '+ Save result');
+    btn.addEventListener('click', () => {
+      if (!saveModuleRecord(mod, 'manual')) return;
+      btn.textContent = t('✓ Đã lưu!', '✓ Saved!');
+      setTimeout(() => { btn.textContent = t('+ Lưu số liệu', '+ Save result'); }, 1200);
+    });
+    saveBtns.push(btn);
+    row.appendChild(btn);
+    el.insertAdjacentElement('afterend', row);
+  });
+
+  fab.addEventListener('click', openHistoryModal);
+  dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
+
+  document.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (document.querySelector('dialog[open]') || root.classList.contains('editing-copy')) return;
+    if (e.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+    if (e.key === 'l' || e.key === 'L') {
+      e.preventDefault();
+      openHistoryModal();
+    }
+  });
+
+  document.addEventListener('site-language-change', () => {
+    updateHistoryBadges();
+    saveBtns.forEach(btn => { btn.textContent = t('+ Lưu số liệu', '+ Save result'); });
+    if (dialog.open) renderHistoryTable();
+  });
+
+  updateHistoryBadges();
+})();
