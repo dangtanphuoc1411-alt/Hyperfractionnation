@@ -590,7 +590,7 @@ function updateCalculators() {
 
   if (m2DtVal) m2DtVal.textContent = t(`${dt} ngày`, `${dt} days`);
   if (m2KVal) m2KVal.innerHTML = `${fmt(kTumor, 1)} Gy<sub>10</sub>/${t('ng', 'day')}`;
-  if (m2Loss) m2Loss.innerHTML = dt > 0 ? `−${fmt(lossTumor)} Gy<sub>10</sub>` : `${fmt(0)} Gy<sub>10</sub>`;
+  if (m2Loss) m2Loss.innerHTML = dt > 0 ? `${fmt(lossTumor)} Gy<sub>10</sub>` : `${fmt(0)} Gy<sub>10</sub>`;
   if (m2BedTTumor) m2BedTTumor.innerHTML = `${fmt(bedTTumor)} Gy<sub>10</sub>`;
   if (m2NormalLabel) m2NormalLabel.innerHTML = normalLabel;
   if (m2BedTNormal) m2BedTNormal.innerHTML = `${fmt(bedTNormal)} Gy<sub>${normalSub}</sub>`;
